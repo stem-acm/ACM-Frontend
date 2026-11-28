@@ -3,11 +3,12 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Member } from '@/app/interfaces/member';
 import { MemberBadgeComponent } from '@/app/components/member-badge/member-badge.component';
 import { FormsModule } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-member-card-viewer',
   standalone: true,
-  imports: [ZardButtonComponent, MemberBadgeComponent, FormsModule],
+  imports: [ZardButtonComponent, MemberBadgeComponent, FormsModule, TranslateModule],
   templateUrl: './member-card-viewer.component.html',
   styleUrl: './member-card-viewer.component.css',
 })
@@ -65,6 +66,9 @@ export class MemberCardViewerComponent {
         <head>
           <title>Print</title>
           ${styles}
+          <style>
+            @page { size: A4 landscape; }
+          </style>
         </head>
         <body>
           ${contentHtml}

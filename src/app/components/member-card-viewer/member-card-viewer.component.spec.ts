@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TranslateModule } from '@ngx-translate/core';
 
 import { Member } from '@/app/interfaces/member';
 
@@ -10,7 +11,7 @@ describe('MemberCardViewerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [MemberCardViewerComponent],
+      imports: [MemberCardViewerComponent, TranslateModule.forRoot()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MemberCardViewerComponent);

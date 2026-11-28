@@ -21,8 +21,8 @@ export class QrCodeComponent {
       return;
     }
 
-    // Keep the signed payload local, with a quiet zone and extra error correction for print.
-    void toDataURL(value, { width: 448, margin: 3, errorCorrectionLevel: 'Q' })
+    // Keep a four-module quiet zone so scanners can detect the printed QR code.
+    void toDataURL(value, { width: 448, margin: 4, errorCorrectionLevel: 'Q' })
       .then(url => {
         if (generation === this.generation) {
           this.qrUrl = url;

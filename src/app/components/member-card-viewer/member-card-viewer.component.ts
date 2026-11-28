@@ -65,6 +65,9 @@ export class MemberCardViewerComponent {
         <head>
           <title>Print</title>
           ${styles}
+          <style>
+            @page { size: A4 landscape; }
+          </style>
         </head>
         <body>
           ${contentHtml}

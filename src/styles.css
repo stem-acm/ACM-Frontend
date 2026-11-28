@@ -1395,16 +1395,17 @@ input[type='radio'] {
   }
 
   #badgeSectionToPrint {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    transform: scale(0.87);
-    transform-origin: top center;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: start !important;
+    zoom: 0.87;
     border: none !important;
+  }
+
+  #badgeSectionToPrint > app-member-badge {
+    display: flow-root;
+    break-inside: avoid;
+  }
+
+  #badgeSectionToPrint > app-member-badge:nth-child(2n + 3) {
+    break-before: page;
   }
 
   #certificateSectionToPrint,

@@ -585,7 +585,13 @@
   "cards": {
     "unselectAll": "Tout désélectionner",
     "selectAll": "Tout sélectionner",
-    "printCards": "Imprimer les cartes"
+    "printCards": "Imprimer les cartes",
+    "viewer": {
+      "title": "Carte de membre",
+      "viewStamp": "Afficher le cachet",
+      "viewSignature": "Afficher la signature",
+      "print": "Imprimer"
+    }
   },
   "checkin": {
     "step": "Étape",

@@ -585,7 +585,13 @@
   "cards": {
     "unselectAll": "Unselect all",
     "selectAll": "Select all",
-    "printCards": "Print cards"
+    "printCards": "Print cards",
+    "viewer": {
+      "title": "Membership Card",
+      "viewStamp": "View stamp",
+      "viewSignature": "View signature",
+      "print": "Print"
+    }
   },
   "checkin": {
     "step": "Step / Dingana",

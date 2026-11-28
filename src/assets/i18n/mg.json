@@ -585,7 +585,13 @@
   "cards": {
     "unselectAll": "Ajanona ny rehetra",
     "selectAll": "Fidina ny rehetra",
-    "printCards": "Printy ny kara"
+    "printCards": "Printy ny kara",
+    "viewer": {
+      "title": "Karatry ny mpikambana",
+      "viewStamp": "Asehoy ny fitomboka",
+      "viewSignature": "Asehoy ny sonia",
+      "print": "Ataovy printy"
+    }
   },
   "checkin": {
     "step": "Dingana",

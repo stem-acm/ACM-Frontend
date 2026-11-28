@@ -22,7 +22,7 @@ export class QrCodeComponent {
     }
 
     // Keep the signed payload local, with a quiet zone and extra error correction for print.
-    void toDataURL(value, { width: 448, margin: 4, errorCorrectionLevel: 'Q' })
+    void toDataURL(value, { width: 448, margin: 3, errorCorrectionLevel: 'Q' })
       .then(url => {
         if (generation === this.generation) {
           this.qrUrl = url;

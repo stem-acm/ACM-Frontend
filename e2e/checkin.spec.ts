@@ -163,13 +163,11 @@ async function withSchedule(
 
 /**
  * The leaving time that the picker shows first: now + 5 minutes, rounded up to the
- * next multiple of 5, or the next full hour after :55.
+ * next multiple of 5 (the hour goes on after :55).
  */
 function pickerDefault(clock: LocalClock): { hour: string; minute: string } {
-  const next = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].find(m => m >= clock.minute + 5);
-  return next === undefined
-    ? { hour: pad(clock.hour + 1), minute: '00' }
-    : { hour: pad(clock.hour), minute: pad(next) };
+  const total = Math.ceil((clock.hour * 60 + clock.minute + 5) / 5) * 5;
+  return { hour: pad(Math.floor(total / 60)), minute: pad(total % 60) };
 }
 
 /** The same slots on every day of the week, so that the day of the run does not matter. */
@@ -265,7 +263,7 @@ test.describe('F7 Check-in', () => {
       await cleanup(api, scene);
     }
   });
-  test('F7.3 a leaving time before the check-in time is refused with an error and creates nothing', async ({
+  test('F7.3 the pickers offer no leaving time before now, so the stored checkOutTime is after the check-in time', async ({
     page,
     api,
   }) => {
@@ -277,20 +275,37 @@ test.describe('F7 Check-in', () => {
           clock.now,
           await fetchQrPayload(api, scene.member.registrationNumber),
         );
-        const post = checkinPost(page);
-        // At 09:mm the leaving time is set to 09:00, before the check-in time.
-        await chooseActivityAndScan(page, scene.activity, {
-          shown: pickerDefault(clock),
-          hour: '09',
-          minute: '00',
-        });
+        await activityTile(page, scene.activity).click();
+        await expect(stepHeading(page, LEAVING_TIME)).toBeVisible();
 
-        expect((await post).ok(), 'the API refuses the check-in').toBe(false);
-        await expect
-          .soft(toast(page), 'the refusal is shown')
-          .toContainText(/check-out time must be after check-in time/i);
-        await expect(stepHeading(page, WELCOME)).toHaveCount(0);
-        expect(await memberCheckins(api, scene.member)).toHaveLength(0);
+        // From 09:55 no minute of 09 is after now: the hours start at 10.
+        const firstHour = clock.minute >= 55 ? 10 : 9;
+        // The parts pulse (CSS animation), so they are never "stable".
+        await page.locator('.time-part.hour').click({ force: true });
+        const hours = page.locator('.hour-picker .minute-option');
+        await expect(hours.first()).toHaveText(pad(firstHour));
+        await hours.first().click();
+
+        await page.locator('.time-part.minute').click({ force: true });
+        const minutes = page.locator('.minute-picker .minute-option');
+        await expect(minutes.first()).toBeVisible();
+        const offered = (await minutes.allTextContents()).map(text => Number(text.trim()));
+        if (firstHour === 9) {
+          expect(offered.length).toBeGreaterThan(0);
+          for (const minute of offered) expect(minute).toBeGreaterThan(clock.minute);
+        } else {
+          expect(offered).toContain(0);
+        }
+        await minutes.first().click();
+
+        const post = checkinPost(page);
+        await page.getByRole('button', { name: 'Next Arrow' }).click();
+        expect((await post).ok(), 'the API accepts the check-in').toBe(true);
+        await expect(stepHeading(page, WELCOME)).toBeVisible();
+        const checkins = await memberCheckins(api, scene.member);
+        expect(checkins).toHaveLength(1);
+        const checkOut = new Date(checkins[0].checkOutTime as string).getTime();
+        expect(checkOut).toBeGreaterThan(new Date(checkins[0].checkInTime).getTime());
       });
     } finally {
       await cleanup(api, scene);
@@ -669,7 +684,8 @@ test.describe('F7 Check-in', () => {
 
           await page.getByRole('button', { name: '05', exact: true }).click({ force: true });
           const minutes = page.locator('.minute-picker .minute-option');
-          await expect(minutes).toHaveText(['00', '05', '10', '15', '20', '25', '30']);
+          // 10:00 is not after now: the minutes start at 05.
+          await expect(minutes).toHaveText(['05', '10', '15', '20', '25', '30']);
         },
       );
     } finally {

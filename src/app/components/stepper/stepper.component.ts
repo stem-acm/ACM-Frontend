@@ -123,17 +123,31 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     return { hour, minute };
   }
 
+  /** True when the time is now or before now. */
+  private isPast(hour: number, minute: number): boolean {
+    return hour * 60 + minute <= this.currentHour * 60 + this.currentTime;
+  }
+
   get availableMinutes(): number[] {
     const end = this.slotEnd;
-    if (!end || this.selectedTime.hour !== end.hour) return this.minutes;
-    return this.minutes.filter(minute => minute <= end.minute);
+    const hour = this.selectedTime.hour;
+    // No minute before now, and none after the end of the slot.
+    return this.minutes.filter(
+      minute => !this.isPast(hour, minute) && (!end || hour !== end.hour || minute <= end.minute),
+    );
   }
 
   private coerceClosingMinutes() {
     const available = this.availableMinutes;
-    if (!available.includes(this.selectedTime.minute)) {
-      this.selectedTime.minute = available[available.length - 1] ?? 0;
+    const minute = this.selectedTime.minute;
+    if (available.includes(minute)) return;
+    if (available.length === 0) {
+      this.selectedTime.minute = this.slotEnd?.minute ?? 0;
+      return;
     }
+    // Take the nearest minute that is still possible.
+    this.selectedTime.minute =
+      minute < available[0] ? available[0] : available[available.length - 1];
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -232,40 +246,37 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
   setTimeInput() {
     // The leaving time is between now and the end of the open slot (or the end of the day).
-    const lastHour = Math.max(this.slotEnd?.hour ?? 23, this.currentHour);
-    this.hours = Array.from(
-      { length: lastHour - this.currentHour + 1 },
-      (_, index) => this.currentHour + index,
-    );
-
-    // choose closest minute by excess (round up to next configured minute)
-    const desired = this.currentTime + 5;
-    const nextMinute = this.minutes.find(m => m >= desired);
-    const wrapped = nextMinute === undefined;
-
-    // if wrapped, take the first minute (0) and advance hour if possible
-    this.selectedTime.minute = wrapped ? this.minutes[0] : (nextMinute as number);
-
-    if (wrapped) {
-      // prefer advancing within allowed hours if `this.hours` is defined
-      if (this.hours && this.hours.length) {
-        const currentIdx = this.hours.indexOf(this.currentHour);
-        if (currentIdx >= 0 && currentIdx < this.hours.length - 1) {
-          this.selectedTime.hour = this.hours[currentIdx + 1];
-        } else {
-          // already at last allowed hour, clamp to last hour
-          this.selectedTime.hour = this.hours[this.hours.length - 1];
-        }
-      } else {
-        // no hours array: just increment hour but clamp at 23
-        this.selectedTime.hour = Math.min(this.currentHour + 1, 23);
-      }
-    } else {
-      this.selectedTime.hour = this.currentHour;
-    }
     const end = this.slotEnd;
-    if (end && this.selectedTime.hour > end.hour) this.selectedTime.hour = end.hour;
+    const lastHour = Math.max(end?.hour ?? 23, this.currentHour);
+    // From hh:55, no minute of the current hour is after now.
+    const firstHour = Math.min(
+      this.currentTime >= 55 ? this.currentHour + 1 : this.currentHour,
+      lastHour,
+    );
+    this.hours = Array.from({ length: lastHour - firstHour + 1 }, (_, index) => firstHour + index);
+
+    // Propose 5 minutes from now, rounded up to the next 5 minutes, but not after the end.
+    // Without a slot, after 23:55 the proposal stays at 23:55: the leaving time is today.
+    const desired = Math.ceil((this.currentHour * 60 + this.currentTime + 5) / 5) * 5;
+    const last = end ? end.hour * 60 + end.minute : 23 * 60 + 55;
+    const proposal = Math.min(desired, last);
+    this.selectedTime.hour = Math.floor(proposal / 60);
+    this.selectedTime.minute = proposal % 60;
     this.coerceClosingMinutes();
+  }
+
+  /** Reads the time again. Replaces a leaving time that is not after now. */
+  refreshLeavingTime(now = new Date()): boolean {
+    this.refreshNow(now);
+    const chosen = { ...this.selectedTime };
+    const wasPast = this.isPast(chosen.hour, chosen.minute);
+    this.setTimeInput();
+    if (!wasPast) {
+      this.selectedTime = chosen;
+      this.coerceClosingMinutes();
+      return false;
+    }
+    return this.selectedTime.hour !== chosen.hour || this.selectedTime.minute !== chosen.minute;
   }
 
   /** The instant of the chosen leaving time, today, in the time zone of the app. */
@@ -299,6 +310,16 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   nextStep() {
+    if (this.currentStep === 1) {
+      // Propose a leaving time from the time now, not from the time the kiosk opened.
+      this.refreshNow();
+      this.setTimeInput();
+      this.hourSelected = false;
+      this.minuteSelected = false;
+    } else if (this.currentStep === 2) {
+      // The kiosk can stay on this step for a long time: do not continue with a past time.
+      if (this.refreshLeavingTime()) return;
+    }
     if (this.currentStep <= 4) {
       this.currentStep++;
     }
@@ -307,6 +328,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   previousStep() {
     if (this.currentStep > 1) {
       this.currentStep--;
+      if (this.currentStep === 2) this.refreshLeavingTime();
     }
   }
 
@@ -325,10 +347,8 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   selectMinute(minute: number) {
-    const available = this.availableMinutes;
-    this.selectedTime.minute = available.includes(minute)
-      ? minute
-      : (available[available.length - 1] ?? 0);
+    this.selectedTime.minute = minute;
+    this.coerceClosingMinutes();
     this.showMinutePicker = false;
     this.minuteSelected = true;
   }
@@ -346,12 +366,14 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     // Mark hour as selected when user clicks on minute picker
     if (this.showMinutePicker) {
       this.hourSelected = true;
+      this.refreshLeavingTime();
     }
   }
 
   toggleHourPicker() {
     this.showHourPicker = !this.showHourPicker;
     this.showMinutePicker = false;
+    if (this.showHourPicker) this.refreshLeavingTime();
   }
   private parseQRData(badgeId: string): { registrationNumber: number; signature: string } | null {
     try {
@@ -397,7 +419,8 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     this.isSubmittingCheckin = true;
     this.scannedBadgeId = badgeId;
 
-    // The leaving time is chosen in the time zone of the app.
+    // The leaving time is chosen in the time zone of the app. It must be after now.
+    this.refreshLeavingTime();
     const date = this.leavingTime();
 
     const payload = {

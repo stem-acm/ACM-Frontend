@@ -60,6 +60,8 @@ describe('Stepper', () => {
 
     it(`allows only minute 00 at the end hour of a slot ending ${end}`, () => {
       fixture.componentRef.setInput('slot', { start: '08:00', end });
+      component.currentHour = 8;
+      component.currentTime = 0;
       component.selectedTime.minute = 15;
       component.selectHour(hour);
       expect(component.availableMinutes).toEqual([0]);
@@ -81,6 +83,8 @@ describe('Stepper', () => {
 
   it('stops the minutes at the end of a slot that ends at half past', () => {
     fixture.componentRef.setInput('slot', { start: '09:00', end: '16:30' });
+    component.currentHour = 8;
+    component.currentTime = 0;
     component.selectedTime.minute = 45;
     component.selectHour(16);
     expect(component.availableMinutes).toEqual([0, 5, 10, 15, 20, 25, 30]);
@@ -169,6 +173,128 @@ describe('Stepper', () => {
       const payload = create.calls.mostRecent().args[0] as unknown as Record<string, Date>;
       expect(payload['checkOutTime'].toISOString()).toBe('2026-11-10T14:45:00.000Z');
       expect(payload['checkInTime'].toISOString()).toBe('2026-11-10T06:20:00.000Z');
+    });
+  });
+
+  describe('leaving time is after now (#171)', () => {
+    afterEach(() => jasmine.clock().uninstall());
+
+    function at(iso: string) {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(iso));
+    }
+
+    // Mahajanga is UTC+3: 11:36 UTC is 14:36 there.
+    function mount(iso: string, slot: { start: string; end: string } | null = null) {
+      at(iso);
+      fixture.componentRef.setInput('slot', slot);
+      fixture.componentRef.setInput('timeZone', 'Indian/Antananarivo');
+      fixture.detectChanges();
+    }
+
+    const sig = JSON.stringify({ registrationNumber: 12, signature: 'sig' });
+
+    it('proposes the time again when the activity is chosen later', () => {
+      mount('2026-11-10T11:36:00Z');
+      expect(component.selectedTime).toEqual({ hour: 14, minute: 45 });
+      jasmine.clock().mockDate(new Date('2026-11-10T11:49:00Z'));
+      component.selectedActivities = [{ id: 1 } as Activity];
+      component.nextStep();
+      expect(component.currentStep).toBe(2);
+      expect(component.selectedTime).toEqual({ hour: 14, minute: 55 });
+      expect(component.hours?.[0]).toBe(14);
+    });
+
+    it('offers the hours from the time now on step 2', () => {
+      mount('2026-11-10T11:36:00Z');
+      jasmine.clock().mockDate(new Date('2026-11-10T13:10:00Z'));
+      component.selectedActivities = [{ id: 1 } as Activity];
+      component.nextStep();
+      expect(component.hours?.[0]).toBe(16);
+    });
+
+    it('offers no minute before now in the current hour', () => {
+      fixture.componentRef.setInput('slot', { start: '08:00', end: '18:00' });
+      component.currentHour = 14;
+      component.currentTime = 49;
+      component.selectedTime = { hour: 14, minute: 55 };
+      expect(component.availableMinutes).toEqual([50, 55]);
+      component.currentTime = 50;
+      expect(component.availableMinutes).toEqual([55]);
+      component.selectHour(15);
+      expect(component.availableMinutes).toEqual(component.minutes);
+      component.currentTime = 49;
+      component.selectHour(14);
+      component.selectMinute(10);
+      expect(component.selectedTime.minute).toBe(50);
+    });
+
+    it('starts at the next hour from hh:55', () => {
+      fixture.componentRef.setInput('slot', { start: '08:00', end: '18:00' });
+      component.currentHour = 14;
+      component.currentTime = 56;
+      component.setTimeInput();
+      expect(component.hours?.[0]).toBe(15);
+      expect(component.selectedTime).toEqual({ hour: 15, minute: 5 });
+    });
+
+    it('stops the proposal at 23:55 without a slot', () => {
+      fixture.componentRef.setInput('slot', null);
+      component.currentHour = 23;
+      component.currentTime = 41;
+      component.setTimeInput();
+      expect(component.selectedTime).toEqual({ hour: 23, minute: 50 });
+      component.currentTime = 52;
+      component.setTimeInput();
+      expect(component.selectedTime).toEqual({ hour: 23, minute: 55 });
+    });
+
+    it('proposes the end of the slot when it is near', () => {
+      fixture.componentRef.setInput('slot', { start: '09:00', end: '16:30' });
+      component.currentHour = 16;
+      component.currentTime = 27;
+      component.setTimeInput();
+      expect(component.selectedTime).toEqual({ hour: 16, minute: 30 });
+      fixture.componentRef.setInput('slot', { start: '08:00', end: '18:00' });
+      component.currentHour = 17;
+      component.currentTime = 57;
+      component.setTimeInput();
+      expect(component.selectedTime).toEqual({ hour: 18, minute: 0 });
+    });
+
+    it('stays on step 2 and proposes a new time when the chosen time is past', () => {
+      mount('2026-11-10T11:36:00Z');
+      component.currentStep = 2;
+      component.selectedTime = { hour: 14, minute: 45 };
+      jasmine.clock().mockDate(new Date('2026-11-10T11:49:00Z'));
+      component.nextStep();
+      expect(component.currentStep).toBe(2);
+      expect(component.selectedTime).toEqual({ hour: 14, minute: 55 });
+      component.nextStep();
+      expect(component.currentStep).toBe(3);
+    });
+
+    it('keeps a chosen time that is after now', () => {
+      mount('2026-11-10T11:36:00Z');
+      component.currentStep = 2;
+      component.selectedTime = { hour: 17, minute: 30 };
+      jasmine.clock().mockDate(new Date('2026-11-10T11:49:00Z'));
+      component.nextStep();
+      expect(component.currentStep).toBe(3);
+      expect(component.selectedTime).toEqual({ hour: 17, minute: 30 });
+    });
+
+    it('never sends a leaving time before the check-in time', () => {
+      mount('2026-11-10T11:36:00Z');
+      const service = TestBed.inject(CheckinService);
+      const create = spyOn(service, 'createCheckin').and.returnValue(NEVER);
+      component.selectedActivities = [{ id: 4 } as Activity];
+      component.selectedTime = { hour: 14, minute: 45 };
+      jasmine.clock().mockDate(new Date('2026-11-10T11:49:00Z'));
+      component.badgeScanned(sig);
+      const payload = create.calls.mostRecent().args[0] as unknown as Record<string, Date>;
+      expect(payload['checkOutTime'].toISOString()).toBe('2026-11-10T11:55:00.000Z');
+      expect(payload['checkOutTime'].getTime()).toBeGreaterThan(payload['checkInTime'].getTime());
     });
   });
 });

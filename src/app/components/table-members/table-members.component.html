@@ -22,11 +22,16 @@
     @for (item of data; track item.member.registrationNumber) {
       <article class="acm-mobile-record">
         <div class="acm-mobile-record-head">
-          <img
-            [src]="getfileUrl(item.member.profileImage) | memberPhoto | async"
-            (error)="onImageError($event)"
-            [alt]="item.member.lastName"
-          />
+          <!-- Load the protected photo only once the row is on screen. -->
+          @defer (on viewport) {
+            <img
+              [src]="getfileUrl(item.member.profileImage) | memberPhoto | async"
+              (error)="onImageError($event)"
+              [alt]="item.member.lastName"
+            />
+          } @placeholder {
+            <img [src]="userImg" [alt]="item.member.lastName" />
+          }
           <div>
             <strong>{{ item.member | memberName: 'list' }}</strong>
             <span>{{ item.member.registrationNumber }}</span>
@@ -124,12 +129,17 @@
                 />
               }
 
-              <img
-                class="w-10 h-10 rounded-full"
-                [src]="getfileUrl(item.member.profileImage) | memberPhoto | async"
-                (error)="onImageError($event)"
-                [alt]="item.member.lastName"
-              />
+              <!-- Load the protected photo only once the row is on screen. -->
+              @defer (on viewport) {
+                <img
+                  class="w-10 h-10 rounded-full"
+                  [src]="getfileUrl(item.member.profileImage) | memberPhoto | async"
+                  (error)="onImageError($event)"
+                  [alt]="item.member.lastName"
+                />
+              } @placeholder {
+                <img class="w-10 h-10 rounded-full" [src]="userImg" [alt]="item.member.lastName" />
+              }
               <span>
                 <span class="block text-base font-semibold">
                   {{ item.member | memberName: 'list' }}

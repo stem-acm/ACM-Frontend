@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 import { Member, uniqueSuffix } from './fixtures/api';
 import { expect, test } from './fixtures/test';
+import { routeMembers } from './fixtures/members-route';
 
 const views = [
   {
@@ -257,19 +258,7 @@ test.describe('Uniform data tables', () => {
       joinDate: '2024-01-01',
       studyOrWorkPlace: 'School',
     }));
-    await page.route(
-      url => url.pathname === '/api/members',
-      async route => {
-        const offset = Number(new URL(route.request().url()).searchParams.get('offset'));
-        await route.fulfill({
-          json: {
-            success: true,
-            data: members.slice(offset, offset + 100),
-            pagination: { offset, limit: 100, total: 101, hasMore: offset === 0 },
-          },
-        });
-      },
-    );
+    await routeMembers(page, members);
     await page.goto('/members');
     await expect(rows(page)).toHaveCount(100);
     await expect(rows(page).first()).toContainText('ZED000');

@@ -294,7 +294,7 @@
   opacity: 0.5;
 }
 .signature {
-  height: 48px;
+  height: 80px;
   width: auto;
   max-width: 120px;
   object-fit: contain;

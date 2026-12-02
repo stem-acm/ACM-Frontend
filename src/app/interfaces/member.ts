@@ -14,6 +14,8 @@ export interface Member {
   studyOrWorkPlace: string;
   joinDate: Date | string;
   profileImage?: string;
+  /** When the member card was last printed; null or absent: not printed. */
+  cardPrintedAt?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
 }

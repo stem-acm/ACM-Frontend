@@ -112,15 +112,12 @@ test.describe('F12 Permissions', () => {
     );
   });
 
-  test('F12.2 volunteer opening /setting or /cards by URL is redirected to /', async ({ page }) => {
+  test('F12.2 volunteer opening /setting by URL is redirected to /', async ({ page }) => {
     await login(page, readAccounts().volunteer);
 
     await page.goto('/setting');
     await expect(page).toHaveURL(HOME_URL);
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toHaveCount(0);
-
-    await page.goto('/cards');
-    await expect(page).toHaveURL(HOME_URL);
   });
 
   test('F12.3 intern has the create and edit buttons but no delete button on members and activities', async ({

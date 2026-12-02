@@ -24,6 +24,7 @@ import { AuthService } from '@/app/services/auth.service';
 import { CapitalizePipe } from '@/app/pipes/capitalize.pipe';
 import { MemberPhotoPipe } from '@/app/pipes/member-photo.pipe';
 import { memberFullName } from '@/app/pipes/member-name.pipe';
+import { CardPrintedSignComponent } from '../card-printed-sign/card-printed-sign.component';
 
 @Component({
   selector: 'app-member-card-detail',
@@ -42,6 +43,7 @@ import { memberFullName } from '@/app/pipes/member-name.pipe';
     ModalAlertComponent,
     CapitalizePipe,
     MemberPhotoPipe,
+    CardPrintedSignComponent,
   ],
   templateUrl: './member-card-detail.component.html',
   styleUrl: './member-card-detail.component.css',

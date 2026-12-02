@@ -100,7 +100,6 @@ describe('MembersComponent', () => {
       );
     expect(action('cards.printCards')).toBeUndefined();
     expect(action('cards.unselectAll')).toBeUndefined();
-    expect(action('cards.selectAll')).toBeUndefined();
     component.printAllSelected();
     expect(component.showCard).toBeFalse();
 

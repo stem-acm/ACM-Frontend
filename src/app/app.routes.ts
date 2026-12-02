@@ -3,7 +3,6 @@ import { HomeComponent } from './pages/home/home.component';
 import { MembersComponent } from './pages/members/members.component';
 import { ProfilComponent } from './pages/profil/profil.component';
 import { AuthComponent } from './pages/auth/auth.component';
-import { CardsComponent } from './pages/cards/cards.component';
 import { ActivityComponent } from './pages/activity/activity.component';
 import { CheckinComponent } from './pages/checkin/checkin.component';
 import { VolunteerComponent } from './pages/volunteer/volunteer.component';
@@ -49,12 +48,6 @@ export const routes: Routes = [
     component: ProfilComponent,
     canActivate: [permissionGuard],
     data: { permission: 'members.view' },
-  },
-  {
-    path: 'cards',
-    component: CardsComponent,
-    canActivate: [permissionGuard],
-    data: { permission: 'members.cards' },
   },
   {
     path: 'activity',

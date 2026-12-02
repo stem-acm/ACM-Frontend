@@ -37,7 +37,7 @@ function row(
 
 const change = (before: unknown, after: unknown) => ({ before, after });
 
-/** One log row for each of the 26 log types, with its expected English sentence. */
+/** One log row for each of the 27 log types, with its expected English sentence. */
 function cases(): [AuditLog, string][] {
   const checkIn = dayjs(CHECK_IN).format('DD / MM / YYYY, HH:mm');
   return [
@@ -86,6 +86,12 @@ function cases(): [AuditLog, string][] {
     [
       row('member.badge_verified', 'members', { status: 'CHECKED_IN', slot: 'am', checkinId: 12 }),
       'Badge checked: CHECKED_IN',
+    ],
+    [
+      row('card_print', 'members', {
+        cardPrintedAt: change(null, '2026-11-13T07:42:00.000Z'),
+      }),
+      'Card printed',
     ],
     [
       row('activity.created', 'activities', { startTime: '14:00:00', endTime: '16:00:00' }),
@@ -193,7 +199,7 @@ describe('AuditLogText', () => {
     text = TestBed.inject(AuditLogText);
   });
 
-  it('covers the 26 log types', () => {
+  it('covers the 27 log types', () => {
     expect(cases().map(([log]) => log.type)).toEqual([...AUDIT_LOG_TYPES]);
   });
 
@@ -290,6 +296,27 @@ describe('AuditLogText', () => {
       mode: 'snapshot',
       rows: [{ label: 'First Name', value: 'Tojo' }],
     });
+  });
+
+  it('writes a reprint with the date of the previous print', () => {
+    const previous = '2026-11-01T09:15:00.000Z';
+    const reprint = row('card_print', 'members', {
+      cardPrintedAt: change(previous, '2026-11-13T07:42:00.000Z'),
+    });
+    const previousText = dayjs(previous).format('DD / MM / YYYY, HH:mm');
+    expect(text.sentence(reprint)).toBe(`Card printed again, previous print: ${previousText}`);
+    expect(text.actionFamily('card_print')).toBe('update');
+    expect(text.detail(reprint)).toEqual({
+      mode: 'diff',
+      rows: [
+        {
+          label: 'Card printed at',
+          before: previousText,
+          after: dayjs('2026-11-13T07:42:00.000Z').format('DD / MM / YYYY, HH:mm'),
+        },
+      ],
+    });
+    expect(text.formatValue('members', 'cardPrintedAt', previous)).toBe(previousText);
   });
 
   it('translates the fixed labels the server writes', () => {

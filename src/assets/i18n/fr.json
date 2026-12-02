@@ -167,6 +167,7 @@
         "deleted": "Membre supprimé",
         "badge_verified": "Badge contrôlé"
       },
+      "card_print": "Carte imprimée",
       "activity": {
         "created": "Activité créée",
         "updated": "Activité modifiée",
@@ -221,6 +222,10 @@
         },
         "deleted": "Membre supprimé",
         "badge_verified": "Badge contrôlé : {{status}}"
+      },
+      "card_print": {
+        "first": "Carte imprimée",
+        "again": "Carte réimprimée, impression précédente : {{before}}"
       },
       "activity": {
         "created": "Nouvelle activité, de {{startTime}} à {{endTime}}",
@@ -323,7 +328,6 @@
   "nav": {
     "home": "Accueil",
     "members": "Membres",
-    "cards": "Cartes",
     "volunteer": "Bénévoles",
     "activity": "Activités",
     "checkin": "Enregistrement",
@@ -459,7 +463,8 @@
     "bookTitle": "Titre du livre",
     "borrowingDate": "Date d'emprunt",
     "expectedReturnDate": "Date prévue de retour",
-    "effectiveReturnDate": "Date de retour effective"
+    "effectiveReturnDate": "Date de retour effective",
+    "cardPrintedAt": "Carte imprimée le"
   },
   "placeholders": {
     "firstName": "ex: Jean",
@@ -584,13 +589,26 @@
   },
   "cards": {
     "unselectAll": "Tout désélectionner",
-    "selectAll": "Tout sélectionner",
     "printCards": "Imprimer les cartes",
     "viewer": {
       "title": "Carte de membre",
       "viewStamp": "Afficher le cachet",
       "viewSignature": "Afficher la signature",
-      "print": "Imprimer"
+      "print": "Imprimer",
+      "markFailed": "L'impression n'a pas pu être enregistrée. Rien n'a été imprimé."
+    },
+    "printedOn": "Imprimée le {{date}}",
+    "markNotPrinted": "Marquer comme non imprimée",
+    "willBeNotPrinted": "La carte sera marquée comme non imprimée à l'enregistrement.",
+    "keepPrinted": "Annuler",
+    "reprint": {
+      "title": "Carte déjà imprimée",
+      "single": "La carte de {{name}} a été imprimée le {{date}}.",
+      "bulk": {
+        "one": "{{count}} carte sur {{total}} a déjà été imprimée :",
+        "other": "{{count}} cartes sur {{total}} ont déjà été imprimées :"
+      },
+      "confirm": "Imprimer quand même"
     }
   },
   "checkin": {

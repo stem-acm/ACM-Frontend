@@ -101,4 +101,57 @@ describe('AddMemberComponent', () => {
     expect(component.selectedPhoto).not.toBeNull();
     expect(closedInZone).toBeTrue();
   });
+
+  describe('card print date', () => {
+    const control = () =>
+      fixture.nativeElement.querySelector('[data-testid="card-printed-control"]') as HTMLElement;
+    const buttonOf = (text: string) =>
+      Array.from<HTMLButtonElement>(control().querySelectorAll('button')).find(
+        button => button.textContent?.trim() === text,
+      )!;
+
+    function editMember(cardPrintedAt: string | null) {
+      fixture.componentRef.setInput('mode', 'update');
+      fixture.componentRef.setInput('memberToUpdate', {
+        ...component.member,
+        registrationNumber: 5,
+        firstName: 'Ada',
+        cardPrintedAt,
+      });
+      fixture.detectChanges();
+    }
+
+    it('is hidden in insert mode and for a card that is not printed', () => {
+      expect(control()).toBeNull();
+      editMember(null);
+      expect(control()).toBeNull();
+    });
+
+    it('clears the print date on save after "Mark as not printed"', () => {
+      const update = spyOn(TestBed.inject(MemberService), 'updateMember').and.returnValue(of());
+      editMember('2026-11-30T10:00:00.000Z');
+      expect(control().querySelector('[data-testid="card-printed-sign"]')).not.toBeNull();
+
+      buttonOf('cards.markNotPrinted').click();
+      fixture.detectChanges();
+      expect(control().textContent).toContain('cards.willBeNotPrinted');
+      expect(control().querySelector('[data-testid="card-printed-sign"]')).toBeNull();
+
+      component.saveMember();
+      expect(update).toHaveBeenCalledOnceWith(jasmine.anything(), null, false, true);
+    });
+
+    it('keeps the print date after "Undo"', () => {
+      const update = spyOn(TestBed.inject(MemberService), 'updateMember').and.returnValue(of());
+      editMember('2026-11-30T10:00:00.000Z');
+      buttonOf('cards.markNotPrinted').click();
+      fixture.detectChanges();
+      buttonOf('cards.keepPrinted').click();
+      fixture.detectChanges();
+      expect(control().querySelector('[data-testid="card-printed-sign"]')).not.toBeNull();
+
+      component.saveMember();
+      expect(update).toHaveBeenCalledOnceWith(jasmine.anything(), null, false, false);
+    });
+  });
 });

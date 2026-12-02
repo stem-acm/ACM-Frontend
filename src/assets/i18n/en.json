@@ -167,6 +167,7 @@
         "deleted": "Member deleted",
         "badge_verified": "Badge checked"
       },
+      "card_print": "Card printed",
       "activity": {
         "created": "Activity created",
         "updated": "Activity updated",
@@ -221,6 +222,10 @@
         },
         "deleted": "Member removed",
         "badge_verified": "Badge checked: {{status}}"
+      },
+      "card_print": {
+        "first": "Card printed",
+        "again": "Card printed again, previous print: {{before}}"
       },
       "activity": {
         "created": "New activity, {{startTime}} to {{endTime}}",
@@ -323,7 +328,6 @@
   "nav": {
     "home": "Home",
     "members": "Members",
-    "cards": "Cards",
     "volunteer": "Volunteers",
     "activity": "Activities",
     "checkin": "Checkins",
@@ -459,7 +463,8 @@
     "bookTitle": "Book title",
     "borrowingDate": "Borrowing date",
     "expectedReturnDate": "Expected return date",
-    "effectiveReturnDate": "Effective return date"
+    "effectiveReturnDate": "Effective return date",
+    "cardPrintedAt": "Card printed at"
   },
   "placeholders": {
     "firstName": "eg: John",
@@ -584,13 +589,26 @@
   },
   "cards": {
     "unselectAll": "Unselect all",
-    "selectAll": "Select all",
     "printCards": "Print cards",
     "viewer": {
       "title": "Membership Card",
       "viewStamp": "View stamp",
       "viewSignature": "View signature",
-      "print": "Print"
+      "print": "Print",
+      "markFailed": "The print could not be recorded. Nothing was printed."
+    },
+    "printedOn": "Printed on {{date}}",
+    "markNotPrinted": "Mark as not printed",
+    "willBeNotPrinted": "The card will be marked as not printed when you save.",
+    "keepPrinted": "Undo",
+    "reprint": {
+      "title": "Card already printed",
+      "single": "The card of {{name}} was printed on {{date}}.",
+      "bulk": {
+        "one": "{{count}} of the {{total}} cards was already printed:",
+        "other": "{{count}} of the {{total}} cards were already printed:"
+      },
+      "confirm": "Print anyway"
     }
   },
   "checkin": {

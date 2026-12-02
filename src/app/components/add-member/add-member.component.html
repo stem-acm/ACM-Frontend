@@ -341,6 +341,36 @@
       </div>
     </div>
 
+    @if (mode === 'update' && member.cardPrintedAt) {
+      <div class="mb-5 flex flex-wrap items-center gap-3" data-testid="card-printed-control">
+        @if (!clearCardPrinted) {
+          <app-card-printed-sign [printedAt]="member.cardPrintedAt" />
+          <button
+            z-button
+            zType="link"
+            type="button"
+            class="acm-btn acm-btn--link-danger acm-btn--sm"
+            (click)="clearCardPrinted = true"
+          >
+            {{ 'cards.markNotPrinted' | translate }}
+          </button>
+        } @else {
+          <span class="text-sm text-gray-700 dark:text-gray-200">{{
+            'cards.willBeNotPrinted' | translate
+          }}</span>
+          <button
+            z-button
+            zType="link"
+            type="button"
+            class="acm-btn acm-btn--link acm-btn--sm"
+            (click)="clearCardPrinted = false"
+          >
+            {{ 'cards.keepPrinted' | translate }}
+          </button>
+        }
+      </div>
+    }
+
     @if (error.enabled) {
       <span class="text-xs font-bold text-red-500 bg-red-100">{{ error.message }}</span>
     }

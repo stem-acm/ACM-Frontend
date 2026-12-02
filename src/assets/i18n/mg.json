@@ -167,6 +167,7 @@
         "deleted": "Mpikambana voafafa",
         "badge_verified": "Karatra voamarina"
       },
+      "card_print": "Karatra vita pirinty",
       "activity": {
         "created": "Hetsika noforonina",
         "updated": "Hetsika novaina",
@@ -221,6 +222,10 @@
         },
         "deleted": "Mpikambana nesorina",
         "badge_verified": "Karatra voamarina: {{status}}"
+      },
+      "card_print": {
+        "first": "Karatra vita pirinty",
+        "again": "Karatra natonta indray, fanontana teo aloha: {{before}}"
       },
       "activity": {
         "created": "Hetsika vaovao, {{startTime}} hatramin'ny {{endTime}}",
@@ -323,7 +328,6 @@
   "nav": {
     "home": "Fandraisana",
     "members": "Mpikambana",
-    "cards": "Kara",
     "volunteer": "Mpanao an-tsitrapo",
     "activity": "Hetsika",
     "checkin": "Fisoratana anarana",
@@ -459,7 +463,8 @@
     "bookTitle": "Lohatenin'ny boky",
     "borrowingDate": "Daty nindramana",
     "expectedReturnDate": "Daty tokony hamerenana",
-    "effectiveReturnDate": "Daty tena namerenana"
+    "effectiveReturnDate": "Daty tena namerenana",
+    "cardPrintedAt": "Daty nanontana ny karatra"
   },
   "placeholders": {
     "firstName": "oh: Jean",
@@ -584,13 +589,26 @@
   },
   "cards": {
     "unselectAll": "Ajanona ny rehetra",
-    "selectAll": "Fidina ny rehetra",
     "printCards": "Printy ny kara",
     "viewer": {
       "title": "Karatry ny mpikambana",
       "viewStamp": "Asehoy ny fitomboka",
       "viewSignature": "Asehoy ny sonia",
-      "print": "Ataovy printy"
+      "print": "Ataovy printy",
+      "markFailed": "Tsy voatahiry ny fanontana. Tsy nisy natonta."
+    },
+    "printedOn": "Vita pirinty ny {{date}}",
+    "markNotPrinted": "Mariho ho tsy mbola vita pirinty",
+    "willBeNotPrinted": "Homarihina ho tsy mbola vita pirinty ny karatra rehefa voatahiry.",
+    "keepPrinted": "Avereno",
+    "reprint": {
+      "title": "Karatra efa vita pirinty",
+      "single": "Efa vita pirinty ny {{date}} ny karatr'i {{name}}.",
+      "bulk": {
+        "one": "Karatra {{count}} amin'ny {{total}} no efa vita pirinty:",
+        "other": "Karatra {{count}} amin'ny {{total}} no efa vita pirinty:"
+      },
+      "confirm": "Atontay ihany"
     }
   },
   "checkin": {

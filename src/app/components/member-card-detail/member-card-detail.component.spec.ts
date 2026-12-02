@@ -46,6 +46,7 @@ describe('MemberCardDetailComponent', () => {
       studyOrWorkPlace: '',
       joinDate: '',
       profileImage: 'user.png',
+      cardPrintedAt: '2026-11-30T10:00:00.000Z',
     });
     fixture.componentRef.setInput('notFound', true);
     fixture.detectChanges();
@@ -55,6 +56,7 @@ describe('MemberCardDetailComponent', () => {
     expect(element.querySelector('dl')).toBeNull();
     expect(element.querySelector('[zType="destructive"]')).toBeNull();
     expect(element.querySelector('[routerLink="/members"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="card-printed-sign"]')).toBeNull();
   });
 
   it('checks the volunteer status when the volunteers arrive before the member', () => {
@@ -69,5 +71,26 @@ describe('MemberCardDetailComponent', () => {
     fixture.detectChanges();
 
     expect(component.isVolunteer).toBeTrue();
+  });
+
+  it('shows the printed sign of a printed card only', () => {
+    const sign = () => fixture.nativeElement.querySelector('[data-testid="card-printed-sign"]');
+    fixture.componentRef.setInput('member', {
+      registrationNumber: 7,
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      cardPrintedAt: '2026-11-30T10:00:00.000Z',
+    });
+    fixture.detectChanges();
+    expect(sign()).not.toBeNull();
+
+    fixture.componentRef.setInput('member', {
+      registrationNumber: 8,
+      firstName: 'Bob',
+      lastName: 'Martin',
+      cardPrintedAt: null,
+    });
+    fixture.detectChanges();
+    expect(sign()).toBeNull();
   });
 });

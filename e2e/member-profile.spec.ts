@@ -2,7 +2,12 @@ import { Page } from '@playwright/test';
 import { Member } from './fixtures/api';
 import { APP_API_ORIGIN, BASE_URL } from './fixtures/env';
 import { pngImage } from './fixtures/images';
+import { printCalls, stubPrint } from './fixtures/print';
+import { decodeQrImage, fetchQrPayload } from './fixtures/qr';
 import { expect, test } from './fixtures/test';
+
+/** Requests to the former QR provider must never be made. */
+const QR_SERVICE = 'https://api.qrserver.com/v1/create-qr-code/';
 
 /** Uploads as the page addresses them (the frontend's API origin). */
 const UPLOADS_URL = `${APP_API_ORIGIN}/uploads`;
@@ -51,6 +56,34 @@ function memberRow(page: Page, member: Member) {
     .locator('tbody')
     .getByRole('row')
     .filter({ hasText: `${(member.lastName ?? '').toUpperCase()} ${member.firstName}` });
+}
+
+/**
+ * The card viewer. It has no dialog role: it is the innermost div that holds
+ * its title and its Print button.
+ */
+function cardViewer(page: Page) {
+  return page
+    .locator('div')
+    .filter({ has: page.getByRole('heading', { name: 'Membership Card', exact: true }) })
+    .filter({ has: page.getByRole('button', { name: 'Print', exact: true }) })
+    .last();
+}
+
+/** The "Card already printed" warning (no dialog role: located by its title). */
+function reprintWarning(page: Page) {
+  return page
+    .locator('div')
+    .filter({ has: page.getByRole('heading', { name: 'Card already printed' }) })
+    .filter({ has: page.getByRole('button', { name: 'Print anyway' }) })
+    .last();
+}
+
+/** The "Printed on <date>" sign of the profile. */
+function printedSign(page: Page) {
+  return page
+    .locator('app-member-card-detail [data-testid="card-printed-sign"]')
+    .filter({ hasText: 'Printed on' });
 }
 
 /** Confirms the delete modal (no dialog role: located by its title). */
@@ -276,5 +309,133 @@ test.describe('F4 Member profile', () => {
     await expect(page.getByText(`Member ${unknown} is not found.`, { exact: true })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
     expect(pageErrors).toEqual([]);
+  });
+
+  test('F4.8 badge QR is generated locally, preserves the signed payload and prints without third-party requests', async ({
+    page,
+    api,
+  }) => {
+    const member = await api.createMember({ firstName: 'Qrbadge' });
+    const thirdPartyRequests: string[] = [];
+    page.on('request', request => {
+      if (request.url().startsWith(QR_SERVICE)) thirdPartyRequests.push(request.url());
+    });
+    await page.route(`${QR_SERVICE}**`, route => route.abort());
+    await stubPrint(page);
+    try {
+      const expected = await fetchQrPayload(api, member.registrationNumber);
+      await page.goto(`/profil/${member.registrationNumber}`);
+      await page.getByRole('button', { name: 'Generate Cards' }).click();
+
+      const image = cardViewer(page).getByRole('img', { name: 'QR Code' });
+      await expect(image).toBeVisible();
+      await expect(image).toHaveAttribute('src', /^data:image\/png;base64,/);
+      expect(JSON.parse(await decodeQrImage(image))).toEqual(expected);
+
+      await cardViewer(page).getByRole('button', { name: 'Print', exact: true }).click();
+      await expect.poll(() => printCalls(page)).toBe(1);
+      const printedImage = page.frameLocator('iframe').getByRole('img', { name: 'QR Code' });
+      await expect(printedImage).toHaveAttribute(
+        'src',
+        (await image.getAttribute('src')) as string,
+      );
+      expect(JSON.parse(await decodeQrImage(printedImage))).toEqual(expected);
+      expect(thirdPartyRequests).toEqual([]);
+    } finally {
+      await api.deleteMember(member.registrationNumber);
+    }
+  });
+
+  test('F4.9 printing an already printed card warns first; Cancel prints nothing, Print anyway prints and records a new date', async ({
+    page,
+    api,
+  }) => {
+    const member = await api.createMember({ firstName: 'Reprinted' });
+    const first = await api.markCardsPrinted([member.registrationNumber]);
+    await stubPrint(page);
+    try {
+      await page.goto(`/profil/${member.registrationNumber}`);
+      await expect(printedSign(page)).toBeVisible();
+      await page.getByRole('button', { name: 'Generate Cards' }).click();
+
+      await cardViewer(page).getByRole('button', { name: 'Print', exact: true }).click();
+      const warning = reprintWarning(page);
+      await expect(warning).toBeVisible();
+      await expect(warning).toContainText(
+        `The card of ${member.firstName} ${member.lastName} was printed on`,
+      );
+      await expect(warning.getByRole('listitem')).toHaveCount(0);
+
+      await warning.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expect(reprintWarning(page)).toHaveCount(0);
+      expect(await printCalls(page)).toBe(0);
+      expect((await api.getMember(member.registrationNumber)).cardPrintedAt).toBe(
+        first.cardPrintedAt,
+      );
+
+      await cardViewer(page).getByRole('button', { name: 'Print', exact: true }).click();
+      await reprintWarning(page).getByRole('button', { name: 'Print anyway' }).click();
+      await expect.poll(() => printCalls(page)).toBe(1);
+      const reprinted = (await api.getMember(member.registrationNumber)).cardPrintedAt;
+      expect(reprinted, 'a reprint records a new date').not.toBeNull();
+      expect(new Date(reprinted as string).getTime()).toBeGreaterThan(
+        new Date(first.cardPrintedAt).getTime(),
+      );
+    } finally {
+      await api.deleteMember(member.registrationNumber);
+    }
+  });
+
+  test('F4.10 when the print cannot be recorded, nothing is printed and an error is shown', async ({
+    page,
+    api,
+  }) => {
+    const member = await api.createMember({ firstName: 'Unrecorded' });
+    await stubPrint(page);
+    await page.route('**/api/members/card-prints', route =>
+      route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: false, message: 'Server error', data: null }),
+      }),
+    );
+    try {
+      await page.goto(`/profil/${member.registrationNumber}`);
+      await page.getByRole('button', { name: 'Generate Cards' }).click();
+      await cardViewer(page).getByRole('button', { name: 'Print', exact: true }).click();
+
+      await expect(cardViewer(page).getByRole('alert')).toHaveText(
+        'The print could not be recorded. Nothing was printed.',
+      );
+      expect(await printCalls(page)).toBe(0);
+      expect((await api.getMember(member.registrationNumber)).cardPrintedAt).toBeNull();
+    } finally {
+      await api.deleteMember(member.registrationNumber);
+    }
+  });
+
+  test('F4.11 "Mark as not printed" in the edit form removes the printed sign and the API date', async ({
+    page,
+    api,
+  }) => {
+    const member = await api.createMember({ firstName: 'Unprinted' });
+    await api.markCardsPrinted([member.registrationNumber]);
+    try {
+      await page.goto(`/profil/${member.registrationNumber}`);
+      await expect(printedSign(page)).toBeVisible();
+
+      await page.getByRole('button', { name: 'Edit Member' }).click();
+      await updateForm(page).getByRole('button', { name: 'Mark as not printed' }).click();
+      await expect(updateForm(page)).toContainText(
+        'The card will be marked as not printed when you save.',
+      );
+      await updateForm(page).getByRole('button', { name: 'Update member' }).click();
+
+      await expect(updateForm(page)).toBeHidden();
+      await expect(printedSign(page)).toHaveCount(0);
+      expect((await api.getMember(member.registrationNumber)).cardPrintedAt).toBeNull();
+    } finally {
+      await api.deleteMember(member.registrationNumber);
+    }
   });
 });

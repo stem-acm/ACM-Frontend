@@ -50,6 +50,7 @@ const TYPE_ENTITY: Record<string, AuditLogEntity> = {
   book_loan: 'book_loans',
   checkin_schedule: 'app_settings',
   timezone: 'app_settings',
+  card_print: 'members',
 };
 
 export function entityOfType(type: AuditLogType): AuditLogEntity {

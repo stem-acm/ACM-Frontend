@@ -41,6 +41,7 @@ export const AUDIT_FIELD_KEYS: Record<AuditLogEntity, Record<string, string>> = 
     studyOrWorkPlace: 'forms.placeOfWorkStudy',
     joinDate: 'forms.joinDate',
     profileImage: 'forms.profileImage',
+    cardPrintedAt: 'forms.cardPrintedAt',
     createdAt: 'forms.createdAt',
     updatedAt: 'forms.updatedAt',
   },
@@ -144,7 +145,13 @@ const DATE_FIELDS = new Set([
   'expectedReturnDate',
   'effectiveReturnDate',
 ]);
-const DATE_TIME_FIELDS = new Set(['createdAt', 'updatedAt', 'checkInTime', 'checkOutTime']);
+const DATE_TIME_FIELDS = new Set([
+  'createdAt',
+  'updatedAt',
+  'checkInTime',
+  'checkOutTime',
+  'cardPrintedAt',
+]);
 const TIME_FIELDS = new Set(['startTime', 'endTime']);
 
 export type AuditActionFamily = 'create' | 'update' | 'delete' | 'cascade';
@@ -320,6 +327,12 @@ export class AuditLogText {
         return this.t(key, transition('timezone'));
       case 'member.badge_verified':
         return this.t(key, { status: value('status', log.changes['status']) });
+      case 'card_print': {
+        const { before } = this.change(log, 'cardPrintedAt');
+        return before
+          ? this.t(`${key}.again`, { before: value('cardPrintedAt', before) })
+          : this.t(`${key}.first`);
+      }
       case 'book_loan.returned':
         return this.t(key, {
           effectiveReturnDate: value(

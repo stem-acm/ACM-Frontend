@@ -122,4 +122,33 @@ describe('TableMembersComponent', () => {
     expect(load).toHaveBeenCalledOnceWith(`${environment.FILE_URL}/members/ada.png`);
     expect(avatars()).toEqual([component.userImg, 'blob:photo-1']);
   });
+
+  it('shows the printed sign only on the rows of printed cards, in the same five columns', () => {
+    spyOn(component.auth, 'can').and.returnValue(true);
+    fixture.componentRef.setInput('data', [
+      {
+        selected: false,
+        member: {
+          registrationNumber: 1,
+          firstName: 'Ada',
+          lastName: 'Printed',
+          cardPrintedAt: '2026-11-30T10:00:00.000Z',
+        } as Member,
+      },
+      {
+        selected: false,
+        member: { registrationNumber: 2, firstName: 'Bob', lastName: 'NotPrinted' } as Member,
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('thead th').length).toBe(5);
+    const signsIn = (selector: string) =>
+      Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll(selector)).map(
+        row => row.querySelectorAll('[data-testid="card-printed-sign"]').length,
+      );
+    // One sign in the mobile record and one in the desktop row of the printed member only.
+    expect(signsIn('.acm-mobile-record')).toEqual([1, 0]);
+    expect(signsIn('tbody tr')).toEqual([1, 0]);
+  });
 });

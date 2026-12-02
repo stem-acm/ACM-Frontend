@@ -1,14 +1,24 @@
 import { ZardButtonComponent } from '@/shared/components/button';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { Member } from '@/app/interfaces/member';
 import { MemberBadgeComponent } from '@/app/components/member-badge/member-badge.component';
+import { ModalAlertComponent } from '@/app/components/modal-alert/modal-alert.component';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { MemberService } from '@/app/services/member.service';
+import { memberFullName } from '@/app/pipes/member-name.pipe';
+import { DateUtil } from '@/app/utils/date.util';
 
 @Component({
   selector: 'app-member-card-viewer',
   standalone: true,
-  imports: [ZardButtonComponent, MemberBadgeComponent, FormsModule, TranslateModule],
+  imports: [
+    ZardButtonComponent,
+    MemberBadgeComponent,
+    ModalAlertComponent,
+    FormsModule,
+    TranslateModule,
+  ],
   templateUrl: './member-card-viewer.component.html',
   styleUrl: './member-card-viewer.component.css',
 })
@@ -17,13 +27,82 @@ export class MemberCardViewerComponent {
   @Output() closed = new EventEmitter<boolean>();
   public checkData: { stamp: boolean; signature: boolean } = { stamp: false, signature: false };
 
+  private memberService = inject(MemberService);
+  private translate = inject(TranslateService);
+  protected dateUtil = inject(DateUtil);
+  protected readonly memberFullName = memberFullName;
+
+  /** The mark request is running: Print is disabled. */
+  public printing = false;
+  /** The last mark request failed: nothing was printed. */
+  public markError = false;
+  public showReprintWarning = false;
+  /** The members of this print whose card is already printed. */
+  public alreadyPrinted: Member[] = [];
+
   close() {
     this.closed.emit(true);
   }
 
+  /** Warns first when a card is already printed, else records the print and prints. */
   print() {
-    // window.print();
-    this.openPDF();
+    if (this.member.length === 0 || this.printing) return;
+    this.alreadyPrinted = this.member.filter(m => !!m.cardPrintedAt);
+    if (this.alreadyPrinted.length > 0) {
+      this.showReprintWarning = true;
+      return;
+    }
+    this.confirmPrint();
+  }
+
+  cancelReprint() {
+    this.showReprintWarning = false;
+  }
+
+  get reprintMessage(): string {
+    if (this.member.length === 1) {
+      const [printed] = this.alreadyPrinted;
+      if (!printed) return '';
+      return this.translate.instant('cards.reprint.single', {
+        name: memberFullName(printed),
+        date: this.dateUtil.formatDateShort(printed.cardPrintedAt),
+      });
+    }
+    const count = this.alreadyPrinted.length;
+    return this.translate.instant(`cards.reprint.bulk.${count === 1 ? 'one' : 'other'}`, {
+      count,
+      total: this.member.length,
+    });
+  }
+
+  /**
+   * Records the print of every card, then opens the print dialog. When the print cannot be
+   * recorded, the dialog does not open.
+   */
+  confirmPrint() {
+    this.showReprintWarning = false;
+    if (this.member.length === 0 || this.printing) return;
+    this.printing = true;
+    this.markError = false;
+    const ids = this.member
+      .map(m => m.registrationNumber)
+      .filter((id): id is number => typeof id === 'number');
+    this.memberService.markCardsPrinted(ids).subscribe({
+      next: result => {
+        this.printing = false;
+        if (!result.success || !result.data) {
+          this.markError = true;
+          return;
+        }
+        // The same objects are shown by the members list and the member page.
+        for (const m of this.member) m.cardPrintedAt = result.data.cardPrintedAt;
+        this.openPDF();
+      },
+      error: () => {
+        this.printing = false;
+        this.markError = true;
+      },
+    });
   }
 
   openPDF() {

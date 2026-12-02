@@ -4,6 +4,7 @@ import { API_ORIGIN } from './fixtures/env';
 import { installFakeCamera } from './fixtures/fake-camera';
 import { routeMembers } from './fixtures/members-route';
 import { pngDataUrl, pngImage } from './fixtures/images';
+import { printCalls, stubPrint } from './fixtures/print';
 import { expect, test } from './fixtures/test';
 
 /** Rows per page of the members list (MembersComponent.pageSize). */
@@ -40,6 +41,27 @@ function resultCount(page: Page, total: number) {
 /** The add-member form (a form with role dialog). */
 function memberForm(page: Page) {
   return page.getByRole('dialog', { name: 'New Member' });
+}
+
+/**
+ * The card viewer. It has no dialog role: it is the innermost div that holds
+ * its title and its Print button.
+ */
+function cardViewer(page: Page) {
+  return page
+    .locator('div')
+    .filter({ has: page.getByRole('heading', { name: 'Membership Card', exact: true }) })
+    .filter({ has: page.getByRole('button', { name: 'Print', exact: true }) })
+    .last();
+}
+
+/** The "Card already printed" warning (no dialog role: located by its title). */
+function reprintWarning(page: Page) {
+  return page
+    .locator('div')
+    .filter({ has: page.getByRole('heading', { name: 'Card already printed' }) })
+    .filter({ has: page.getByRole('button', { name: 'Print anyway' }) })
+    .last();
 }
 
 async function findMembersByLastName(api: ApiHelper, lastName: string): Promise<Member[]> {
@@ -429,7 +451,7 @@ test.describe('F3 Members', () => {
     }
   });
 
-  test('F3.9 printing the cards of two selected members opens the viewer with exactly those two', async ({
+  test('F3.9 printing the cards of two selected members records the print, prints and shows the printed sign', async ({
     page,
     api,
   }) => {
@@ -438,17 +460,20 @@ test.describe('F3 Members', () => {
       await api.createMember({ firstName: 'Cardone', lastName: `${token}a` }),
       await api.createMember({ firstName: 'Cardtwo', lastName: `${token}b` }),
     ];
+    await stubPrint(page);
     try {
       await page.goto('/members');
       await searchBox(page).fill(token);
       await expect(bodyRows(page)).toHaveCount(2);
       for (const member of members) {
+        await expect(memberRow(page, member)).not.toContainText('Printed on');
         // The row checkbox is named for the member and sits beside their name.
         await memberRow(page, member).getByRole('checkbox').check();
       }
 
       await page.getByRole('button', { name: 'Print cards (2)' }).click();
 
+      const viewer = cardViewer(page);
       await expect(
         page.getByRole('heading', { name: 'Membership Card', exact: true }),
       ).toBeVisible();
@@ -459,6 +484,66 @@ test.describe('F3 Members', () => {
         await expect(
           page.getByText(`${member.firstName} ${member.lastName}`, { exact: true }),
         ).toBeVisible();
+      }
+
+      expect(await printCalls(page), 'print not called before the click').toBe(0);
+      await viewer.getByRole('button', { name: 'Print', exact: true }).click();
+      await expect.poll(() => printCalls(page)).toBe(1);
+      await expect(reprintWarning(page)).toHaveCount(0);
+
+      const stored = await Promise.all(members.map(m => api.getMember(m.registrationNumber)));
+      expect(stored[0].cardPrintedAt, 'the print is recorded').not.toBeNull();
+      expect(stored[1].cardPrintedAt, 'one date for the whole print').toBe(stored[0].cardPrintedAt);
+
+      await viewer.getByRole('button', { name: 'Close', exact: true }).click();
+      for (const member of members) {
+        await expect(memberRow(page, member)).toContainText(/Printed on \d{2} \/ \d{2} \/ \d{4}/);
+      }
+    } finally {
+      for (const member of members) {
+        await api.deleteMember(member.registrationNumber);
+      }
+    }
+  });
+
+  test('F3.9b a bulk print with an already printed card warns with that member, and Cancel prints nothing', async ({
+    page,
+    api,
+  }) => {
+    const token = `Reprint${uniqueSuffix()}`;
+    const members = [
+      await api.createMember({ firstName: 'Printed', lastName: `${token}a` }),
+      await api.createMember({ firstName: 'Fresh', lastName: `${token}b` }),
+      await api.createMember({ firstName: 'Fresher', lastName: `${token}c` }),
+    ];
+    const [printed, ...fresh] = members;
+    const { cardPrintedAt } = await api.markCardsPrinted([printed.registrationNumber]);
+    await stubPrint(page);
+    try {
+      await page.goto('/members');
+      await searchBox(page).fill(token);
+      await expect(bodyRows(page)).toHaveCount(3);
+      await expect(memberRow(page, printed)).toContainText('Printed on');
+      for (const member of members) {
+        await memberRow(page, member).getByRole('checkbox').check();
+      }
+      await page.getByRole('button', { name: 'Print cards (3)' }).click();
+      await cardViewer(page).getByRole('button', { name: 'Print', exact: true }).click();
+
+      const warning = reprintWarning(page);
+      await expect(warning).toBeVisible();
+      await expect(warning).toContainText('1 of the 3 cards was already printed:');
+      await expect(warning.getByRole('listitem')).toHaveCount(1);
+      await expect(warning.getByRole('listitem')).toContainText(
+        `${printed.firstName} ${printed.lastName}`,
+      );
+
+      await warning.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expect(reprintWarning(page)).toHaveCount(0);
+      expect(await printCalls(page)).toBe(0);
+      expect((await api.getMember(printed.registrationNumber)).cardPrintedAt).toBe(cardPrintedAt);
+      for (const member of fresh) {
+        expect((await api.getMember(member.registrationNumber)).cardPrintedAt).toBeNull();
       }
     } finally {
       for (const member of members) {

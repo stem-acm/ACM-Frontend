@@ -170,12 +170,17 @@
       >
       </app-scanner>
     </div>
-    <!--
-    <div class="navigation">
-      <button class="nav-button back" (click)="previousStep()">
-        <span class="arrow">←</span>
+    <div class="navigation scanner-navigation">
+      <button
+        z-button
+        zSize="icon-lg"
+        zType="secondary"
+        class="acm-btn acm-btn--secondary acm-btn--icon-lg nav-button back"
+        (click)="previousStep()"
+      >
+        <img src="/back.webp" class="arrow" alt="Back Arrow" />
       </button>
-    </div> -->
+    </div>
   </div>
 
   <!-- Step 4: Welcome Confirmation -->

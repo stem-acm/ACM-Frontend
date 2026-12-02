@@ -25,6 +25,21 @@ describe('Stepper', () => {
     expect(component).toBeTruthy();
   });
 
+  it('goes back from the badge scan to the leaving time (#185)', () => {
+    component.loading = false;
+    component.currentStep = 3;
+    fixture.detectChanges();
+
+    const back: HTMLButtonElement | null = fixture.nativeElement.querySelector(
+      '.scanner-step .nav-button.back',
+    );
+    expect(back).not.toBeNull();
+    back!.click();
+    fixture.detectChanges();
+
+    expect(component.currentStep).toBe(2);
+  });
+
   describe('activities of the day (#146)', () => {
     const periodic = (id: number, dayOfWeek: string) =>
       ({ id, name: `A${id}`, isPeriodic: true, dayOfWeek }) as unknown as Activity;

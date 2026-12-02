@@ -366,6 +366,12 @@
   left: 0;
 }
 
+/* The scanner covers the step: keep the back button above it. */
+.scanner-navigation {
+  position: relative;
+  z-index: 1001;
+}
+
 /* Welcome Step Styles */
 .welcome-step {
   display: flex;

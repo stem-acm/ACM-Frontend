@@ -35,6 +35,7 @@
           <div>
             <strong>{{ item.member | memberName: 'list' }}</strong>
             <span>{{ item.member.registrationNumber }}</span>
+            <app-card-printed-sign [printedAt]="item.member.cardPrintedAt" />
           </div>
           @if (auth.can('members.cards')) {
             <label class="acm-mobile-select">
@@ -147,6 +148,7 @@
                 <span class="block font-normal text-gray-500">{{
                   item.member.registrationNumber
                 }}</span>
+                <app-card-printed-sign [printedAt]="item.member.cardPrintedAt" />
               </span>
             </span>
           </th>

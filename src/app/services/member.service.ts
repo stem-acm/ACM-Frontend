@@ -1,9 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { EMPTY, expand, reduce } from 'rxjs';
+import { EMPTY, expand, reduce, tap } from 'rxjs';
 import { environment } from '@/environments/environment';
 import { HttpResult } from '@/app/types/httpResult';
 import { Member } from '@/app/interfaces/member';
+import { HttpCacheService } from '@/app/services/http-cache.service';
 
 export type MemberSortKey = 'id' | 'firstName' | 'lastName' | 'joinDate' | 'name' | 'createdAt';
 
@@ -14,6 +15,11 @@ export interface MemberPageQuery {
   studyPlaces?: string;
   sortBy?: MemberSortKey;
   order?: 'asc' | 'desc';
+}
+
+export interface CardPrintResult {
+  cardPrintedAt: string;
+  registrationNumbers: number[];
 }
 
 export interface QRCodeData {
@@ -27,6 +33,15 @@ export interface QRCodeData {
 export class MemberService {
   private URL: string = environment.API_URL;
   private http = inject(HttpClient);
+  private cache = inject(HttpCacheService);
+
+  /**
+   * Drops every cached member read. The cache interceptor cannot do it when API_URL is relative
+   * (production), so the writes that change what the members pages show do it here.
+   */
+  private invalidateMembers() {
+    this.cache.invalidate(`${this.URL}/members`);
+  }
 
   getAllMembers(offset = 0, limit = 10, search = '', studyPlaces = '') {
     let url = `${this.URL}/members?offset=${offset}&limit=${limit}&search=${search}`;
@@ -90,26 +105,49 @@ export class MemberService {
     );
   }
 
-  updateMember(member: Member, photo?: File | null, removePhoto = false) {
-    return this.http.put<HttpResult<Member>>(
-      `${this.URL}/members/${member.registrationNumber}`,
-      this.toFormData(member, photo, removePhoto),
-    );
+  updateMember(member: Member, photo?: File | null, removePhoto = false, clearCardPrinted = false) {
+    return this.http
+      .put<
+        HttpResult<Member>
+      >(`${this.URL}/members/${member.registrationNumber}`, this.toFormData(member, photo, removePhoto, clearCardPrinted))
+      .pipe(tap(() => this.invalidateMembers()));
+  }
+
+  /** Records that the cards of these members are printed now. */
+  markCardsPrinted(registrationNumbers: number[]) {
+    return this.http
+      .post<HttpResult<CardPrintResult>>(`${this.URL}/members/card-prints`, {
+        registrationNumbers,
+      })
+      .pipe(tap(() => this.invalidateMembers()));
   }
 
   deleteMember(registrationNumber: number) {
     return this.http.delete<HttpResult<null>>(`${this.URL}/members/${registrationNumber}`);
   }
 
-  private toFormData(member: Member, photo?: File | null, removePhoto = false): FormData {
+  private toFormData(
+    member: Member,
+    photo?: File | null,
+    removePhoto = false,
+    clearCardPrinted = false,
+  ): FormData {
     const formData = new FormData();
-    const excluded = new Set(['registrationNumber', 'profileImage', 'createdAt', 'updatedAt']);
+    // The API only accepts an empty cardPrintedAt: printing sets it, never a form.
+    const excluded = new Set([
+      'registrationNumber',
+      'profileImage',
+      'createdAt',
+      'updatedAt',
+      'cardPrintedAt',
+    ]);
     for (const [key, value] of Object.entries(member)) {
       if (excluded.has(key)) continue;
       formData.append(key, value == null ? '' : String(value));
     }
     if (photo) formData.append('photo', photo, photo.name);
     if (removePhoto) formData.append('removeProfileImage', 'true');
+    if (clearCardPrinted) formData.append('cardPrintedAt', '');
     return formData;
   }
 }

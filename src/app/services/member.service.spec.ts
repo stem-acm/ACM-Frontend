@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '@/environments/environment';
 import { Member } from '@/app/interfaces/member';
+import { HttpCacheService } from '@/app/services/http-cache.service';
 
 import { MemberService } from './member.service';
 
@@ -123,5 +124,39 @@ describe('MemberService', () => {
     const request = http.expectOne(r => r.url === `${environment.API_URL}/members`);
     expect(request.request.params.keys().sort()).toEqual(['limit', 'offset']);
     request.flush({ success: true, data: [] });
+  });
+
+  it('marks cards as printed and drops the cached member reads', () => {
+    const invalidate = spyOn(TestBed.inject(HttpCacheService), 'invalidate');
+    let printedAt = '';
+    service.markCardsPrinted([12, 13]).subscribe(result => (printedAt = result.data.cardPrintedAt));
+
+    const request = http.expectOne(`${environment.API_URL}/members/card-prints`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ registrationNumbers: [12, 13] });
+    expect(invalidate).not.toHaveBeenCalled();
+    request.flush({
+      success: true,
+      data: { cardPrintedAt: '2026-12-01T10:00:00.000Z', registrationNumbers: [12, 13] },
+    });
+
+    expect(printedAt).toBe('2026-12-01T10:00:00.000Z');
+    expect(invalidate).toHaveBeenCalledWith(`${environment.API_URL}/members`);
+  });
+
+  it('never sends the stored print date, and sends an empty one only to clear it', () => {
+    const invalidate = spyOn(TestBed.inject(HttpCacheService), 'invalidate');
+    const printed = { ...member, cardPrintedAt: '2026-11-01T10:00:00.000Z' };
+
+    service.updateMember(printed).subscribe();
+    let request = http.expectOne(`${environment.API_URL}/members/12`);
+    expect((request.request.body as FormData).has('cardPrintedAt')).toBeFalse();
+    request.flush({ success: true, data: printed });
+    expect(invalidate).toHaveBeenCalledWith(`${environment.API_URL}/members`);
+
+    service.updateMember(printed, null, false, true).subscribe();
+    request = http.expectOne(`${environment.API_URL}/members/12`);
+    expect((request.request.body as FormData).getAll('cardPrintedAt')).toEqual(['']);
+    request.flush({ success: true, data: { ...printed, cardPrintedAt: null } });
   });
 });

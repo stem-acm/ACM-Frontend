@@ -11,6 +11,9 @@
         *ngIf="!notFound"
         [titleText]="((member.lastName | capitalize) + ' ' + member.firstName).trim()"
       />
+      @if (!notFound) {
+        <app-card-printed-sign [printedAt]="member.cardPrintedAt" />
+      }
       <div class="mx-auto w-4/5 pt-3 border-b-2 border-destructive/60"></div>
       <div *ngIf="!notFound" class="text-left">
         <div class="mt-6">

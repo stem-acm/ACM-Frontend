@@ -17,6 +17,7 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '@/app/services/auth.service';
 import { MemberPhotoPipe } from '@/app/pipes/member-photo.pipe';
 import { MemberNamePipe, memberFullName } from '@/app/pipes/member-name.pipe';
+import { CardPrintedSignComponent } from '@/app/components/card-printed-sign/card-printed-sign.component';
 
 @Component({
   selector: 'app-table-members',
@@ -32,6 +33,7 @@ import { MemberNamePipe, memberFullName } from '@/app/pipes/member-name.pipe';
     ModalAlertComponent,
     CommonModule,
     MemberPhotoPipe,
+    CardPrintedSignComponent,
   ],
   templateUrl: './table-members.component.html',
   styleUrl: './table-members.component.css',

@@ -424,6 +424,42 @@ test.describe('F15 Audit log', () => {
     }
   });
 
+  test('F15.10 a card print has a "Card printed" row, and a reprint names the previous print', async ({
+    page,
+    api,
+  }) => {
+    const member = await api.createMember({ firstName: 'Cardlog' });
+    try {
+      await api.markCardsPrinted([member.registrationNumber]);
+      await api.markCardsPrinted([member.registrationNumber]);
+      const logs = await apiLogs(api, `type=card_print&search=${member.lastName ?? ''}`);
+      expect(logs).toHaveLength(2);
+      for (const log of logs) {
+        expect(log.entity).toBe('members');
+        expect(log.entityId).toBe(String(member.registrationNumber));
+        expect(log.entityLabel).toBe(memberLabel(member));
+      }
+
+      await openAuditLog(page);
+      await searchFor(page, member.lastName ?? '');
+      // Created, printed, printed again.
+      await expect(rows(page)).toHaveCount(3);
+      const prints = rowsOf(page, 'update');
+      await expect(prints).toHaveCount(2);
+      await expect(prints.filter({ hasText: 'Card printed again, previous print:' })).toHaveCount(
+        1,
+      );
+      const firstPrint = prints.filter({ hasNotText: 'again' });
+      await expect(firstPrint).toContainText('Card printed');
+
+      const detail = await openDetail(firstPrint);
+      await expect(detail).toContainText('card_print');
+      await expect(detail.getByRole('row').filter({ hasText: 'Card printed at' })).toHaveCount(1);
+    } finally {
+      await api.deleteMemberIfExists(member.registrationNumber);
+    }
+  });
+
   test('F15.8 the list shows 25 rows per page, newest first, with Previous and Next', async ({
     page,
     api,

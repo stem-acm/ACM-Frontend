@@ -608,11 +608,8 @@ test.describe('F7 Check-in', () => {
   }) => {
     const scene = await createScene(api, 'Localbadge');
     try {
-      await page.goto('/cards');
-      await page
-        .getByRole('searchbox', { name: 'Search for members' })
-        .fill(scene.member.lastName as string);
-      await page.getByRole('button', { name: `View ${scene.member.lastName}'s badge` }).click();
+      await page.goto(`/profil/${scene.member.registrationNumber}`);
+      await page.getByRole('button', { name: 'Generate Cards' }).click();
       const image = page.getByRole('img', { name: 'QR Code' });
       await expect(image).toHaveAttribute('src', /^data:image\/png;base64,/);
       const dataUrl = (await image.getAttribute('src')) as string;

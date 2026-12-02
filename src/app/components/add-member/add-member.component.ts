@@ -23,11 +23,18 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Title } from '@/app/types/title';
 import { environment } from '@/environments/environment';
 import { MemberPhotoService } from '@/app/services/member-photo.service';
+import { CardPrintedSignComponent } from '@/app/components/card-printed-sign/card-printed-sign.component';
 
 @Component({
   selector: 'app-add-member',
   standalone: true,
-  imports: [ZardButtonComponent, FormsModule, CommonModule, TranslateModule],
+  imports: [
+    ZardButtonComponent,
+    FormsModule,
+    CommonModule,
+    TranslateModule,
+    CardPrintedSignComponent,
+  ],
   templateUrl: './add-member.component.html',
   styleUrl: './add-member.component.css',
 })
@@ -48,6 +55,8 @@ export class AddMemberComponent implements OnChanges, OnInit, OnDestroy {
   public selectedPhoto: File | null = null;
   public photoPreviewUrl = '';
   public removeCurrentPhoto = false;
+  /** "Mark as not printed" was clicked: the save clears the card print date. */
+  public clearCardPrinted = false;
   public cameraOpen = false;
   public cameraError = '';
   private cameraStream: MediaStream | null = null;
@@ -74,6 +83,7 @@ export class AddMemberComponent implements OnChanges, OnInit, OnDestroy {
   private memberPhotos = inject(MemberPhotoService);
 
   ngOnInit() {
+    this.clearCardPrinted = false;
     if (this.mode == 'update') {
       this.member = { ...this.memberToUpdate };
       this.setTitle(this.member.title);
@@ -130,6 +140,7 @@ export class AddMemberComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (changes['memberToUpdate'] && this.mode === 'update') {
+      this.clearCardPrinted = false;
       this.member = { ...this.memberToUpdate };
       this.setTitle(this.member.title);
       this.resetPhotoSelection();
@@ -357,7 +368,7 @@ export class AddMemberComponent implements OnChanges, OnInit, OnDestroy {
       return;
     }
     this.memberService
-      .updateMember(this.member, this.selectedPhoto, this.removeCurrentPhoto)
+      .updateMember(this.member, this.selectedPhoto, this.removeCurrentPhoto, this.clearCardPrinted)
       .subscribe(
         (result: HttpResult<Member>) => {
           if (result.success) {

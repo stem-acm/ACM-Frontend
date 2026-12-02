@@ -66,6 +66,13 @@ export interface MemberInput {
 export interface Member extends MemberInput {
   registrationNumber: number;
   profileImage: string | null;
+  /** When the member card was last printed; null: not printed. */
+  cardPrintedAt: string | null;
+}
+
+export interface CardPrintResult {
+  cardPrintedAt: string;
+  registrationNumbers: number[];
 }
 
 export type DayOfWeek =
@@ -312,6 +319,11 @@ export class ApiHelper {
 
   async getMember(registrationNumber: number): Promise<Member> {
     return this.get<Member>(`members/${registrationNumber}`);
+  }
+
+  /** Records the print of these member cards now, as the Print button of the card viewer does. */
+  async markCardsPrinted(registrationNumbers: number[]): Promise<CardPrintResult> {
+    return this.post<CardPrintResult>('members/card-prints', { registrationNumbers });
   }
 
   /**

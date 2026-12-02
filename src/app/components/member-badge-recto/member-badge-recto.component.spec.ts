@@ -2,14 +2,21 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { MemberBadgeRectoComponent } from './member-badge-recto.component';
 import { Member } from '@/app/interfaces/member';
+import { MemberPhotoService } from '@/app/services/member-photo.service';
+import { of } from 'rxjs';
 
 describe('MemberBadgeRectoComponent', () => {
   let component: MemberBadgeRectoComponent;
   let fixture: ComponentFixture<MemberBadgeRectoComponent>;
+  const defaultUrl = '/uploads/user.png';
+  const photoUrl = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  const loadPhoto = jasmine.createSpy('load');
 
   beforeEach(async () => {
+    loadPhoto.and.returnValue(of(photoUrl));
     await TestBed.configureTestingModule({
       imports: [MemberBadgeRectoComponent],
+      providers: [{ provide: MemberPhotoService, useValue: { defaultUrl, load: loadPhoto } }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MemberBadgeRectoComponent);
@@ -26,6 +33,25 @@ describe('MemberBadgeRectoComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('replaces Photo 4x4 with the loaded member photo', () => {
+    expect(fixture.nativeElement.textContent).toContain('4x4');
+
+    fixture.componentRef.setInput('member', { ...component.member, profileImage: 'member.jpg' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('img')?.src).toBe(photoUrl);
+    expect(fixture.nativeElement.textContent).not.toContain('4x4');
+  });
+
+  it('keeps Photo 4x4 when the member photo cannot be retrieved', () => {
+    loadPhoto.and.returnValue(of(defaultUrl));
+    fixture.componentRef.setInput('member', { ...component.member, profileImage: 'missing.jpg' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('4x4');
   });
 
   it('shrinks long addresses to one line and restores the normal size for short addresses', async () => {

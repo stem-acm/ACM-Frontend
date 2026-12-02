@@ -6,17 +6,21 @@ import {
   OnChanges,
   OnDestroy,
   ViewChild,
+  inject,
 } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
 import { TextCursiveComponent } from '@/app/components/text-cursive/text-cursive.component';
 import { Member } from '@/app/interfaces/member';
 import dayjs from 'dayjs';
 import { environment } from '@/environments/environment';
 import { CapitalizePipe } from '@/app/pipes/capitalize.pipe';
+import { MemberPhotoService } from '@/app/services/member-photo.service';
+import { map, Observable, of } from 'rxjs';
 
 @Component({
   selector: 'app-member-badge-recto',
   standalone: true,
-  imports: [TextCursiveComponent, CapitalizePipe],
+  imports: [TextCursiveComponent, CapitalizePipe, AsyncPipe],
   templateUrl: './member-badge-recto.component.html',
   styleUrl: './member-badge-recto.component.css',
 })
@@ -24,6 +28,8 @@ export class MemberBadgeRectoComponent implements AfterViewInit, OnChanges, OnDe
   @ViewChild('addressText') addressText!: ElementRef<HTMLElement>;
   private addressObserver?: ResizeObserver;
   private destroyed = false;
+  private readonly photos = inject(MemberPhotoService);
+  protected photoUrl$: Observable<string | null> = of(null);
 
   ngAfterViewInit() {
     this.addressObserver = new ResizeObserver(() => this.fitAddress());
@@ -33,6 +39,14 @@ export class MemberBadgeRectoComponent implements AfterViewInit, OnChanges, OnDe
   }
 
   ngOnChanges() {
+    const photoFile = this.member.profileImage?.trim();
+    this.photoUrl$ =
+      photoFile && photoFile !== 'user.png'
+        ? this.photos
+            .load(this.getfileUrl(photoFile))
+            .pipe(map(url => (url === this.photos.defaultUrl ? null : url)))
+        : of(null);
+
     if (this.addressText) queueMicrotask(() => this.fitAddress());
   }
 

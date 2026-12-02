@@ -1,15 +1,14 @@
-import { TableSort, sortTableRows, memberName } from '@/app/utils/table-sort';
+import { TableSort } from '@/app/utils/table-sort';
 import { TableEmptyComponent } from '@/app/components/table-empty/table-empty.component';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { Component, inject, OnInit } from '@angular/core';
-import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap } from 'rxjs';
 import { TableMembersComponent } from '@/app/components/table-members/table-members.component';
-import { MemberService } from '@/app/services/member.service';
-import { VolunteerService } from '@/app/services/volunteer.service';
+import { MemberPageQuery, MemberService } from '@/app/services/member.service';
 import { HttpResult } from '@/app/types/httpResult';
 import { Member } from '@/app/interfaces/member';
-import { Volunteer } from '@/app/interfaces/volunteer';
 import { AddMemberComponent } from '@/app/components/add-member/add-member.component';
 import { AppComponent } from '@/app/app.component';
 import { TableLoadingComponent } from '@/app/components/table-loading/table-loading.component';
@@ -47,9 +46,6 @@ export class MembersComponent implements OnInit {
   readonly tableSort = new TableSort();
   public auth = inject(AuthService);
   protected Math = Math;
-  private member!: Member[];
-  public memberFilter!: Member[];
-  public volunteers: Volunteer[] = [];
   public showAddForm = false;
   public searchWord = '';
 
@@ -60,6 +56,8 @@ export class MembersComponent implements OnInit {
   public loadError = false;
   public pageInput = 1;
   private searchSubject = new Subject<string>();
+  /** One emission per page load; switchMap drops the response of an older load. */
+  private pageRequests = new Subject<MemberPageQuery>();
 
   public membersClicked!: Member[];
   public membersChooseList: { selected: boolean; member: Member }[] = [];
@@ -79,12 +77,24 @@ export class MembersComponent implements OnInit {
   }
 
   private memberService = inject(MemberService);
-  private volunteerService = inject(VolunteerService);
   private app = inject(AppComponent);
+  private destroyRef = inject(DestroyRef);
+
+  constructor() {
+    this.pageRequests
+      .pipe(
+        switchMap(query =>
+          this.memberService
+            .getMembersPage(query)
+            .pipe(catchError(() => of(null as HttpResult<Member[]> | null))),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(result => this.showPage(result));
+  }
 
   ngOnInit() {
     this.getMemberList();
-    this.getVolunteersList();
     this.getStudyPlacesList();
     this.searchSubject.pipe(debounceTime(500), distinctUntilChanged()).subscribe(value => {
       this.searchWord = value;
@@ -126,66 +136,53 @@ export class MembersComponent implements OnInit {
     else this.getMemberList();
   }
 
+  /** Loads only the current page; the API filters, sorts and counts. */
   getMemberList() {
     this.isLoading = true;
     this.loadError = false;
-    const studyPlacesStr = this.selectedStudyPlaces.join(',');
-    this.memberService.getEveryMember(this.searchWord, studyPlacesStr).subscribe({
-      next: (result: HttpResult<Member[]>) => {
-        if (result.success && result.data) {
-          this.member = sortTableRows(result.data, this.tableSort, memberName);
-          this.memberFilter = this.member;
-          this.totalMembers = result.data.length;
-          this.currentPage = Math.min(this.currentPage, Math.max(1, this.totalPages));
-
-          // Restore selections and refresh stored member details for this page.
-          this.member.forEach(m => {
-            if (m.registrationNumber != null && this.selectedMembers.has(m.registrationNumber)) {
-              this.selectedMembers.set(m.registrationNumber, m);
-            }
-          });
-          this.membersChooseList = this.member
-            .slice((this.currentPage - 1) * this.pageSize, this.currentPage * this.pageSize)
-            .map(m => ({
-              selected:
-                m.registrationNumber != null && this.selectedMembers.has(m.registrationNumber),
-              member: m,
-            }));
-
-          if (result.pagination) {
-            // Handle edge case where current page is empty after delete
-            if (this.member.length === 0 && this.currentPage > 1) {
-              this.currentPage--;
-              this.getMemberList();
-              return;
-            }
-          }
-        } else {
-          this.loadError = true;
-        }
-        this.pageInput = this.currentPage;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.loadError = true;
-      },
+    const byName = this.tableSort.key !== 'createdAt';
+    this.pageRequests.next({
+      offset: (this.currentPage - 1) * this.pageSize,
+      limit: this.pageSize,
+      search: this.searchWord,
+      studyPlaces: this.selectedStudyPlaces.join(','),
+      sortBy: byName ? 'name' : 'createdAt',
+      order: byName && this.tableSort.direction === 'ascending' ? 'asc' : 'desc',
     });
   }
 
-  getVolunteersList() {
-    this.volunteerService.getAllVolunteers(0, 1000).subscribe((result: HttpResult<Volunteer[]>) => {
-      if (result.success && result.data) {
-        this.volunteers = result.data;
+  private showPage(result: HttpResult<Member[]> | null) {
+    if (!result?.success || !result.data) {
+      this.isLoading = false;
+      this.loadError = true;
+      return;
+    }
+    this.totalMembers = result.pagination?.total ?? result.data.length;
+
+    // The page is empty after a delete (or the list shrank): go back one page, within range.
+    if (result.data.length === 0 && this.currentPage > 1) {
+      this.currentPage = Math.max(1, Math.min(this.currentPage - 1, this.totalPages));
+      this.getMemberList();
+      return;
+    }
+
+    // Restore selections and refresh stored member details for this page.
+    result.data.forEach(m => {
+      if (m.registrationNumber != null && this.selectedMembers.has(m.registrationNumber)) {
+        this.selectedMembers.set(m.registrationNumber, m);
       }
     });
+    this.membersChooseList = result.data.map(m => ({
+      selected: m.registrationNumber != null && this.selectedMembers.has(m.registrationNumber),
+      member: m,
+    }));
+    this.pageInput = this.currentPage;
+    this.isLoading = false;
   }
 
   onMemberDeleted(registrationNumber?: number) {
     if (registrationNumber != null) this.selectedMembers.delete(registrationNumber);
-    this.memberFilter = []; // Immediate visual feedback
     this.getMemberList();
-    this.getVolunteersList();
   }
 
   changePage(page: number) {

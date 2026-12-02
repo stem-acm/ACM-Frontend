@@ -2,6 +2,7 @@ import { Page } from '@playwright/test';
 import { ApiHelper, Member, MemberInput, readAdminToken, uniqueSuffix } from './fixtures/api';
 import { API_ORIGIN } from './fixtures/env';
 import { installFakeCamera } from './fixtures/fake-camera';
+import { routeMembers } from './fixtures/members-route';
 import { pngDataUrl, pngImage } from './fixtures/images';
 import { expect, test } from './fixtures/test';
 
@@ -116,20 +117,31 @@ test.describe('F3 Members', () => {
         created.push(await api.createMember({ firstName: 'Pager', lastName: `${prefix}n${i}` }));
       }
       const firstPage = await api.getPage<Member>(
-        `members?limit=${PAGE_SIZE}&offset=0&sortBy=id&order=desc`,
+        `members?limit=${PAGE_SIZE}&offset=0&sortBy=createdAt&order=desc`,
       );
       const secondPage = await api.getPage<Member>(
-        `members?limit=${PAGE_SIZE}&offset=${PAGE_SIZE}&sortBy=id&order=desc`,
+        `members?limit=${PAGE_SIZE}&offset=${PAGE_SIZE}&sortBy=createdAt&order=desc`,
       );
       const total = firstPage.pagination.total;
       const totalPages = Math.ceil(total / PAGE_SIZE);
       expect(total, 'more members than one page').toBeGreaterThan(PAGE_SIZE);
       const seeded = firstPage.data.filter(m => !m.lastName?.startsWith(prefix)).slice(0, 4);
 
+      const apiRequests: URL[] = [];
+      page.on('request', request => {
+        const url = new URL(request.url());
+        if (request.method() === 'GET' && url.pathname.startsWith('/api/')) apiRequests.push(url);
+      });
       await page.goto('/members');
 
       await expect(resultCount(page, total)).toBeVisible();
       await expect(bodyRows(page)).toHaveCount(PAGE_SIZE);
+      // The first load asks for the first page only, newest first, and no volunteer list.
+      const listRequests = apiRequests.filter(url => url.pathname === '/api/members');
+      expect(listRequests.map(url => url.searchParams.get('offset'))).toEqual(['0']);
+      expect(listRequests[0].searchParams.get('sortBy')).toBe('createdAt');
+      expect(listRequests[0].searchParams.get('order')).toBe('desc');
+      expect(apiRequests.filter(url => url.pathname.startsWith('/api/volunteers'))).toEqual([]);
       for (const member of seeded) {
         await expect(memberRow(page, member)).toHaveCount(1);
       }
@@ -281,6 +293,52 @@ test.describe('F3 Members', () => {
     } finally {
       await deleteMembersByLastName(api, values.lastName as string);
     }
+  });
+
+  test('F3.5b the list downloads member photos only for the rows on screen', async ({ page }) => {
+    const members = Array.from({ length: PAGE_SIZE }, (_, index) => ({
+      registrationNumber: index + 1,
+      firstName: 'Photo',
+      lastName: `Row${String(index + 1).padStart(3, '0')}`,
+      createdAt: new Date(Date.UTC(2026, 0, 1) - index * 1000).toISOString(),
+      profileImage: `members/row-${index + 1}.png`,
+      occupation: 'student',
+      studyOrWorkPlace: 'School',
+      joinDate: '2024-01-01',
+    }));
+    await routeMembers(page, members);
+    const photoRequests = new Set<string>();
+    await page.route(
+      url => url.pathname.startsWith('/uploads/members/'),
+      async route => {
+        photoRequests.add(new URL(route.request().url()).pathname);
+        await route.fulfill({ contentType: 'image/png', body: pngImage() });
+      },
+    );
+
+    await page.goto('/members');
+    await expect(bodyRows(page)).toHaveCount(PAGE_SIZE);
+    const firstPhoto = bodyRows(page).first().locator('img[src^="blob:"]');
+    await expect(firstPhoto).toBeVisible();
+
+    // Rows whose box is inside the window: only their photos may be downloaded.
+    const visibleRows = await bodyRows(page).evaluateAll(rows =>
+      rows.filter(row => {
+        const box = row.getBoundingClientRect();
+        return box.bottom > 0 && box.top < window.innerHeight;
+      }),
+    );
+    const onScreen = visibleRows.length;
+    expect(photoRequests.size).toBeGreaterThan(0);
+    expect(photoRequests.size).toBeLessThanOrEqual(onScreen);
+    expect(photoRequests.size).toBeLessThan(PAGE_SIZE);
+    expect(photoRequests.has(`/uploads/members/row-${PAGE_SIZE}.png`)).toBe(false);
+
+    const before = photoRequests.size;
+    await bodyRows(page).last().scrollIntoViewIfNeeded();
+    await expect(bodyRows(page).last().locator('img[src^="blob:"]')).toBeVisible();
+    expect(photoRequests.has(`/uploads/members/row-${PAGE_SIZE}.png`)).toBe(true);
+    expect(photoRequests.size).toBeGreaterThan(before);
   });
 
   test('F3.6 creating a member with a camera photo stores a photo', async ({ page, api }) => {
@@ -507,19 +565,7 @@ test.describe('F3 Members', () => {
       studyOrWorkPlace: 'School',
       joinDate: '2024-01-01',
     }));
-    await page.route(
-      url => url.pathname === '/api/members',
-      async route => {
-        const offset = Number(new URL(route.request().url()).searchParams.get('offset'));
-        await route.fulfill({
-          json: {
-            success: true,
-            data: members.slice(offset, offset + 100),
-            pagination: { offset, limit: 100, total: 101, hasMore: offset === 0 },
-          },
-        });
-      },
-    );
+    await routeMembers(page, members);
     await page.goto('/members');
     await expect(bodyRows(page)).toHaveCount(100);
     const header = page.getByRole('checkbox', {

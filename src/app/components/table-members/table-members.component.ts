@@ -6,7 +6,6 @@ import { ZardTableImports } from '@/shared/components/table/table.imports';
 import { Component, Input, Output, inject, EventEmitter } from '@angular/core';
 import { environment } from '@/environments/environment';
 import { Member } from '@/app/interfaces/member';
-import { Volunteer } from '@/app/interfaces/volunteer';
 import { RouterModule } from '@angular/router';
 import dayjs from 'dayjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -44,7 +43,6 @@ export class TableMembersComponent {
   private URL: string = environment.FILE_URL;
   public userImg = `${this.URL}/user.png`;
   @Input() data: { selected: boolean; member: Member }[] = [];
-  @Input() volunteersList: Volunteer[] = [];
 
   @Output() memberDeleted = new EventEmitter<number>();
   @Output() pageSelectionChange = new EventEmitter<boolean>();
@@ -103,12 +101,6 @@ export class TableMembersComponent {
     const img = event.target as HTMLImageElement;
     img.onerror = null;
     img.src = `${this.URL}/user.png`;
-  }
-
-  isVolunteer(registrationNumber: number): boolean {
-    return this.volunteersList.some(
-      volunteer => volunteer.registrationNumber === registrationNumber,
-    );
   }
 
   formatDate(date?: Date | string): string {

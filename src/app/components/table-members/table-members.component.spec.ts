@@ -1,10 +1,17 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  DeferBlockState,
+  TestBed,
+} from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { TableMembersComponent } from './table-members.component';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { Member } from '@/app/interfaces/member';
 import { unitTestProviders } from '@/testing/unit-test-providers';
+import { MemberPhotoService } from '@/app/services/member-photo.service';
+import { environment } from '@/environments/environment';
 
 describe('TableMembersComponent', () => {
   let component: TableMembersComponent;
@@ -13,6 +20,7 @@ describe('TableMembersComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TableMembersComponent, TranslateModule.forRoot()],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         ...unitTestProviders,
         {
@@ -79,5 +87,39 @@ describe('TableMembersComponent', () => {
     spyOn(component.auth, 'can').and.returnValue(false);
     showRows([false]);
     expect(fixture.nativeElement.querySelectorAll('input[type="checkbox"]').length).toBe(0);
+  });
+
+  it('shows the default avatar and loads no photo until a row reaches the viewport', async () => {
+    const load = spyOn(TestBed.inject(MemberPhotoService), 'load').and.returnValue(
+      of('blob:photo-1'),
+    );
+    fixture.componentRef.setInput('data', [
+      {
+        selected: false,
+        member: {
+          registrationNumber: 1,
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+          profileImage: 'members/ada.png',
+        } as Member,
+      },
+    ]);
+    fixture.detectChanges();
+
+    // One avatar in the mobile layout, one in the desktop table.
+    const avatars = () =>
+      Array.from<HTMLImageElement>(fixture.nativeElement.querySelectorAll('img')).map(img =>
+        img.getAttribute('src'),
+      );
+    const deferBlocks = await fixture.getDeferBlocks();
+    expect(deferBlocks.length).toBe(2);
+    expect(avatars()).toEqual([component.userImg, component.userImg]);
+    expect(load).not.toHaveBeenCalled();
+
+    await deferBlocks[1].render(DeferBlockState.Complete);
+    fixture.detectChanges();
+
+    expect(load).toHaveBeenCalledOnceWith(`${environment.FILE_URL}/members/ada.png`);
+    expect(avatars()).toEqual([component.userImg, 'blob:photo-1']);
   });
 });

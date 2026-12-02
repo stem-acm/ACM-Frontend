@@ -91,4 +91,37 @@ describe('MemberService', () => {
     expect(received.length).toBe(101);
     expect(received[100].registrationNumber).toBe(101);
   });
+
+  it('requests one page with its filters and sort as query parameters', () => {
+    service
+      .getMembersPage({
+        offset: 200,
+        limit: 100,
+        search: 'Ada & Bob+1',
+        studyPlaces: 'ENI,ISPM',
+        sortBy: 'name',
+        order: 'desc',
+      })
+      .subscribe();
+
+    const request = http.expectOne(r => r.url === `${environment.API_URL}/members`);
+    const params = request.request.params;
+    expect(params.get('offset')).toBe('200');
+    expect(params.get('limit')).toBe('100');
+    expect(params.get('search')).toBe('Ada & Bob+1');
+    expect(params.get('studyPlaces')).toBe('ENI,ISPM');
+    expect(params.get('sortBy')).toBe('name');
+    expect(params.get('order')).toBe('desc');
+    // The search is URL-encoded: "&" and "+" do not split or change the parameter.
+    expect(request.request.urlWithParams).toContain('search=Ada%20%26%20Bob%2B1');
+    request.flush({ success: true, data: [], pagination: { offset: 200, limit: 100, total: 0 } });
+  });
+
+  it('leaves out empty filters of a page request', () => {
+    service.getMembersPage({ offset: 0, limit: 100, search: '', studyPlaces: '' }).subscribe();
+
+    const request = http.expectOne(r => r.url === `${environment.API_URL}/members`);
+    expect(request.request.params.keys().sort()).toEqual(['limit', 'offset']);
+    request.flush({ success: true, data: [] });
+  });
 });

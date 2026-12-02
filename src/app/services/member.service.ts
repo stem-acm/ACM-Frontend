@@ -1,9 +1,20 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { EMPTY, expand, reduce } from 'rxjs';
 import { environment } from '@/environments/environment';
 import { HttpResult } from '@/app/types/httpResult';
 import { Member } from '@/app/interfaces/member';
+
+export type MemberSortKey = 'id' | 'firstName' | 'lastName' | 'joinDate' | 'name' | 'createdAt';
+
+export interface MemberPageQuery {
+  offset: number;
+  limit: number;
+  search?: string;
+  studyPlaces?: string;
+  sortBy?: MemberSortKey;
+  order?: 'asc' | 'desc';
+}
 
 export interface QRCodeData {
   registrationNumber: number;
@@ -23,6 +34,16 @@ export class MemberService {
       url += `&studyPlaces=${encodeURIComponent(studyPlaces)}`;
     }
     return this.http.get<HttpResult<Member[]>>(url);
+  }
+
+  /** One page of members, filtered and sorted by the API. */
+  getMembersPage({ offset, limit, search, studyPlaces, sortBy, order }: MemberPageQuery) {
+    let params = new HttpParams().set('offset', offset).set('limit', limit);
+    if (search) params = params.set('search', search);
+    if (studyPlaces) params = params.set('studyPlaces', studyPlaces);
+    if (sortBy) params = params.set('sortBy', sortBy);
+    if (order) params = params.set('order', order);
+    return this.http.get<HttpResult<Member[]>>(`${this.URL}/members`, { params });
   }
 
   /** Every member, read page by page: the API returns at most 100 rows per request. */

@@ -168,7 +168,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     if (this.activitySubscription) {
       this.activitySubscription.unsubscribe();
     }
-    this.sseService.disconnect();
+    this.sseService.disconnect('activities');
   }
 
   subscribeToRealTimeActivities() {

@@ -49,7 +49,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     if (this.checkinSubscription) {
       this.checkinSubscription.unsubscribe();
     }
-    this.sseService.disconnect();
+    this.sseService.disconnect('checkins');
   }
 
   getStatistic() {

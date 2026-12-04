@@ -1,8 +1,10 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
 import { StepperComponent } from '@/app/components/stepper/stepper.component';
 import { CheckinSchedule, ScheduleSlot } from '@/app/interfaces/checkin-schedule';
 import { CheckinScheduleService } from '@/app/services/checkin-schedule.service';
+import { SseService } from '@/app/services/sse.service';
 import {
   formatCountdown,
   HoursGroup,
@@ -23,6 +25,7 @@ const SCHEDULE_REFRESH_MS = 60_000;
 export class CheckinComponent implements OnInit, OnDestroy {
   private scheduleService = inject(CheckinScheduleService);
   private translate = inject(TranslateService);
+  private sse = inject(SseService);
 
   state: 'loading' | 'ready' | 'error' = 'loading';
   schedule?: CheckinSchedule;
@@ -37,16 +40,22 @@ export class CheckinComponent implements OnInit, OnDestroy {
   hours: HoursGroup[] = [];
   private timer?: ReturnType<typeof setInterval>;
   private refreshTimer?: ReturnType<typeof setInterval>;
+  private scheduleSubscription?: Subscription;
 
   ngOnInit() {
     this.loadSchedule();
     this.timer = setInterval(() => this.updateOpeningState(), 1000);
     this.refreshTimer = setInterval(() => this.loadSchedule(), SCHEDULE_REFRESH_MS);
+    // A save in Settings reaches the kiosk at once; the minute poll stays as the fallback for
+    // when the stream is not connected.
+    this.scheduleSubscription = this.sse.connectToSchedule().subscribe(() => this.loadSchedule());
   }
 
   ngOnDestroy() {
     if (this.timer) clearInterval(this.timer);
     if (this.refreshTimer) clearInterval(this.refreshTimer);
+    if (this.scheduleSubscription) this.scheduleSubscription.unsubscribe();
+    this.sse.disconnect('schedule');
   }
 
   loadSchedule() {

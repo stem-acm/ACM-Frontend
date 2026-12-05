@@ -9,23 +9,28 @@ function shouldSkipCache(url: string): boolean {
   return url.includes('/auth/');
 }
 
-function pathPrefix(url: string): string {
+/**
+ * Splits an absolute (`http://host/api/members/1`) or relative (`/api/members/1`) URL.
+ * Production serves the API from a relative `/api` path, and cache keys are relative too,
+ * so a URL that the URL parser rejects is already in the shape the cache stores.
+ */
+function splitUrl(url: string): { origin: string; path: string } {
   try {
     const u = new URL(url);
-    return u.origin + u.pathname;
+    return { origin: u.origin, path: u.pathname };
   } catch {
-    return url;
+    return { origin: '', path: url.split(/[?#]/)[0] };
   }
 }
 
+function pathPrefix(url: string): string {
+  const { origin, path } = splitUrl(url);
+  return origin + path;
+}
+
 function collectionPrefix(url: string): string {
-  try {
-    const u = new URL(url);
-    const path = u.pathname.replace(/\/[^/]+$/, '');
-    return u.origin + path;
-  } catch {
-    return url;
-  }
+  const { origin, path } = splitUrl(url);
+  return origin + path.replace(/\/[^/]+$/, '');
 }
 
 export const cacheInterceptor: HttpInterceptorFn = (

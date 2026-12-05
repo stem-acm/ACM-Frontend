@@ -5,6 +5,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { StepperComponent } from '@/app/components/stepper/stepper.component';
 import { CheckinSchedule, KioskSchedule, ScheduleSlot } from '@/app/interfaces/checkin-schedule';
 import { CheckinScheduleService } from '@/app/services/checkin-schedule.service';
+import { SseService } from '@/app/services/sse.service';
 import { HttpResult } from '@/app/types/httpResult';
 import { closedDay, defaultCheckinSchedule } from '@/testing/checkin-schedule';
 import { unitTestProviders } from '@/testing/unit-test-providers';
@@ -34,9 +35,13 @@ describe('CheckinComponent', () => {
   let element: HTMLElement;
   let answers: Answer[];
   let getForCheckin: jasmine.Spy;
+  let scheduleUpdates: Subject<void>;
+  let disconnect: jasmine.Spy;
 
   beforeEach(async () => {
     answers = [];
+    scheduleUpdates = new Subject<void>();
+    disconnect = jasmine.createSpy('disconnect');
     getForCheckin = jasmine
       .createSpy('getForCheckin')
       .and.callFake(() => answers.shift() ?? ok(defaultCheckinSchedule()));
@@ -45,6 +50,10 @@ describe('CheckinComponent', () => {
       providers: [
         ...unitTestProviders,
         { provide: CheckinScheduleService, useValue: { getForCheckin } },
+        {
+          provide: SseService,
+          useValue: { connectToSchedule: () => scheduleUpdates.asObservable(), disconnect },
+        },
       ],
     })
       .overrideComponent(CheckinComponent, {
@@ -227,6 +236,22 @@ describe('CheckinComponent', () => {
     expect(closedHeading()?.textContent).toBe('ACM Closed');
   });
 
+  it('reads the schedule again as soon as Settings changes it', () => {
+    const closed = defaultCheckinSchedule();
+    closed.tuesday = closedDay();
+    start(closed, eat('2026-11-10', '09:00:00'));
+    expect(component.isOpen).toBeFalse();
+
+    answers.push(ok(defaultCheckinSchedule()));
+    scheduleUpdates.next();
+    expect(getForCheckin).toHaveBeenCalledTimes(2);
+
+    component.updateOpeningState(eat('2026-11-10', '09:00:00'));
+    fixture.detectChanges();
+    expect(component.isOpen).toBeTrue();
+    expect(stepper()).not.toBeNull();
+  });
+
   it('updates every second, reads the schedule every minute and stops when destroyed', fakeAsync(() => {
     fixture.detectChanges();
     expect(getForCheckin).toHaveBeenCalledTimes(1);
@@ -237,6 +262,7 @@ describe('CheckinComponent', () => {
     expect(getForCheckin).toHaveBeenCalledTimes(2);
 
     fixture.destroy();
+    expect(disconnect).toHaveBeenCalledWith('schedule');
     update.calls.reset();
     tick(60_000);
     expect(update).not.toHaveBeenCalled();

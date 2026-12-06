@@ -52,6 +52,7 @@
     "accountsDescription": "Assign a role and activate or deactivate each account.",
     "roleStateHelp": "Turn this role on or off for all its accounts.",
     "adminLock": "Admin stays active so Settings remains accessible.",
+    "checkinLock": "The check-in role can only create check-ins: its permissions cannot be changed. Its sessions end every day at 12:00 AM (UTC+3).",
     "active": "Active",
     "inactive": "Inactive",
     "status": "Status",
@@ -65,7 +66,12 @@
     "createError": "Could not create the account. Check the details and try again.",
     "addAccount": "Add account",
     "createAccount": "Create account",
-    "roles": { "admin": "Admin", "intern": "Intern", "volunteer": "Volunteer" },
+    "roles": {
+      "admin": "Admin",
+      "intern": "Intern",
+      "volunteer": "Volunteer",
+      "checkin": "Check-in"
+    },
     "groups": {
       "dashboard": "Dashboard",
       "members": "Members",

@@ -108,6 +108,9 @@
         @if (policy.role === 'admin') {
           <p class="access-hint">{{ 'access.adminLock' | translate }}</p>
         }
+        @if (policy.role === 'checkin') {
+          <p class="access-hint">{{ 'access.checkinLock' | translate }}</p>
+        }
         <div class="access-groups">
           @for (group of groups; track group.label) {
             <div class="access-group">
@@ -119,7 +122,7 @@
                       type="checkbox"
                       [(ngModel)]="policy.permissions[feature[0]]"
                       (ngModelChange)="featureChanged(policy, feature[0])"
-                      [disabled]="feature[0] === 'settings.manage'"
+                      [disabled]="feature[0] === 'settings.manage' || policy.role === 'checkin'"
                     />
                     <span>{{ feature[1] | translate }}</span>
                   </label>

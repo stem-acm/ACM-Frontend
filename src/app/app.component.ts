@@ -9,9 +9,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DestroyRef } from '@angular/core';
 import { AcmLogoComponent } from '@/app/components/acm-logo/acm-logo.component';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@/app/services/language.service';
 import { ToastService } from '@/app/services/toast.service';
+import { environment } from '@/environments/environment';
 
 @Component({
   selector: 'app-root',
@@ -23,6 +24,7 @@ import { ToastService } from '@/app/services/toast.service';
     ToastComponent,
     AcmLogoComponent,
     NgxSpinnerModule,
+    TranslateModule,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
@@ -32,6 +34,11 @@ export class AppComponent implements OnInit {
   public toast: { show: boolean; message: string } = { show: false, message: '' };
   public hideMainLayout = false;
   public isAuthRoute = true;
+  /**
+   * Development only: in production a `checkin` user cannot sign out, the session ends at the
+   * daily reset (12:00 AM UTC+3).
+   */
+  public showCheckinSignout = environment.SHOW_CHECKIN_SIGNOUT;
 
   private authService = inject(AuthService);
   readonly user$ = this.authService.user$;
@@ -79,6 +86,12 @@ export class AppComponent implements OnInit {
     setInterval(() => {
       this.toast.show = false;
     }, delay);
+  }
+
+  /** Sign-out of the check-in page for a `checkin` user, in development only. */
+  logout() {
+    this.authService.logout();
+    void this.router.navigateByUrl('/auth');
   }
 
   closeToast(event: boolean) {

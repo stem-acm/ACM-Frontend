@@ -52,6 +52,7 @@
     "accountsDescription": "Omeo andraikitra ary alefaso na ajanony ny kaonty tsirairay.",
     "roleStateHelp": "Alefaso na ajanony ity andraikitra ity ho an'ny kaontiny rehetra.",
     "adminLock": "Mijanona ho mavitrika ny admin mba ho azo idirana ny fikirana.",
+    "checkinLock": "Ny andraikitra fisoratana dia afaka manao fisoratana anarana ihany: tsy azo ovaina ny alalany. Mifarana isan'andro amin'ny 12 ora alina (UTC+3) ny fidirany.",
     "active": "Mavitrika",
     "inactive": "Tsy mavitrika",
     "status": "Toetra",
@@ -65,7 +66,12 @@
     "createError": "Tsy vita ny famoronana kaonty. Hamarino ny mombamomba ary andramo indray.",
     "addAccount": "Ampio kaonty",
     "createAccount": "Mamorona kaonty",
-    "roles": { "admin": "Admin", "intern": "Mpiofana", "volunteer": "Mpilatsaka an-tsitrapo" },
+    "roles": {
+      "admin": "Admin",
+      "intern": "Mpiofana",
+      "volunteer": "Mpilatsaka an-tsitrapo",
+      "checkin": "Fisoratana"
+    },
     "groups": {
       "dashboard": "Topy maso",
       "members": "Mpikambana",

@@ -46,6 +46,50 @@ describe('AppComponent navigation visibility', () => {
   });
 });
 
+describe('AppComponent check-in sign-out', () => {
+  const kiosk: User = {
+    ...testUser,
+    role: 'checkin',
+    permissions: { 'checkins.create': true, 'activities.view': true },
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AppComponent, TranslateModule.forRoot()],
+      providers: [provideHttpClient(), provideRouter([])],
+    }).compileComponents();
+    spyOnProperty(TestBed.inject(Router), 'url', 'get').and.returnValue('/checkin');
+  });
+  afterEach(() => TestBed.inject(AuthService).logout());
+
+  function render(user: User, showCheckinSignout: boolean) {
+    TestBed.inject(AuthService).setUser(user);
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.componentInstance.showCheckinSignout = showCheckinSignout;
+    fixture.detectChanges();
+    return fixture.nativeElement.querySelector(
+      '[data-testid="checkin-signout"]',
+    ) as HTMLButtonElement | null;
+  }
+
+  it('has no sign-out control for a checkin user in production', () => {
+    expect(render(kiosk, false)).toBeNull();
+  });
+
+  it('shows the sign-out control to a checkin user in development, and it signs out', () => {
+    const button = render(kiosk, true);
+    expect(button).not.toBeNull();
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    button!.click();
+    expect(TestBed.inject(AuthService).user).toBeNull();
+    expect(navigate).toHaveBeenCalledWith('/auth');
+  });
+
+  it('does not add the control for other roles on the check-in page', () => {
+    expect(render(testUser, true)).toBeNull();
+  });
+});
+
 describe('AppComponent toast', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({

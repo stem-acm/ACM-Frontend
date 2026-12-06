@@ -34,6 +34,8 @@ export class CheckinComponent implements OnInit, OnDestroy {
   isOpen = false;
   /** The slot open now, for the leaving-time choices of the stepper. */
   currentSlot: ScheduleSlot | null = null;
+  /** The slots of today, so that the stepper finds the end of the half-day. */
+  todaySlots: ScheduleSlot[] = [];
   countdown = '';
   hasNextOpening = false;
   /** The opening hours of the closed screen, one group of days per entry. */
@@ -95,11 +97,20 @@ export class CheckinComponent implements OnInit, OnDestroy {
       ) {
         this.currentSlot = state.slot;
       }
+      if (!sameSlots(this.todaySlots, state.slots)) this.todaySlots = state.slots;
       return;
     }
     this.currentSlot = null;
+    this.todaySlots = [];
     this.hasNextOpening = state.secondsUntilOpening !== null;
     this.countdown =
       state.secondsUntilOpening === null ? '' : formatCountdown(state.secondsUntilOpening);
   }
+}
+
+function sameSlots(a: ScheduleSlot[], b: ScheduleSlot[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((slot, index) => slot.start === b[index].start && slot.end === b[index].end)
+  );
 }

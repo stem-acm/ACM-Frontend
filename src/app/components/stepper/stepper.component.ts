@@ -25,7 +25,12 @@ import { SseService } from '@/app/services/sse.service';
 import { Subscription } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 import { ScheduleSlot } from '@/app/interfaces/checkin-schedule';
-import { zoneDate, zoneHourMinute, zoneTimeOfDay } from '@/app/utils/checkin-schedule.util';
+import {
+  halfDayEnd,
+  zoneDate,
+  zoneHourMinute,
+  zoneTimeOfDay,
+} from '@/app/utils/checkin-schedule.util';
 
 interface ActivityToDisplay {
   id: number;
@@ -49,8 +54,13 @@ interface ActivityToDisplay {
 })
 export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   @Output() emiterToast = new EventEmitter<string>();
-  /** The check-in slot open now: the leaving time cannot be after its end. */
+  /**
+   * The check-in slot open now. The leaving time cannot be after the end of the last slot of
+   * its half-day (morning or afternoon), which is also the proposed leaving time.
+   */
   @Input() slot: ScheduleSlot | null = null;
+  /** The check-in slots of today, to find the last slot of the half-day of `slot`. */
+  @Input() daySlots: ScheduleSlot[] = [];
   /**
    * The time zone of the app. The current hour and the leaving time are in this zone, not in
    * the device zone. Without it, the device clock is used.
@@ -116,10 +126,13 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   hours: number[] | undefined;
   minutes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
 
-  /** The end of the open slot as hour and minute, or `null` without a slot. */
+  /**
+   * The end of the last slot of the half-day of the open slot, as hour and minute, or `null`
+   * without a slot.
+   */
   get slotEnd(): { hour: number; minute: number } | null {
     if (!this.slot) return null;
-    const [hour, minute] = this.slot.end.split(':').map(Number);
+    const [hour, minute] = halfDayEnd(this.daySlots, this.slot).split(':').map(Number);
     return { hour, minute };
   }
 
@@ -131,7 +144,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   get availableMinutes(): number[] {
     const end = this.slotEnd;
     const hour = this.selectedTime.hour;
-    // No minute before now, and none after the end of the slot.
+    // No minute before now, and none after the end of the half-day.
     return this.minutes.filter(
       minute => !this.isPast(hour, minute) && (!end || hour !== end.hour || minute <= end.minute),
     );
@@ -154,7 +167,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     if (changes['timeZone']) this.refreshNow();
     // A new time zone can change the day: choose the activities of the day again.
     if (changes['timeZone'] && !changes['timeZone'].firstChange) this.getActivities();
-    if (changes['slot'] || changes['timeZone']) this.setTimeInput();
+    if (changes['slot'] || changes['daySlots'] || changes['timeZone']) this.setTimeInput();
   }
 
   ngOnInit() {
@@ -245,7 +258,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   setTimeInput() {
-    // The leaving time is between now and the end of the open slot (or the end of the day).
+    // The leaving time is between now and the end of the half-day (or the end of the day).
     const end = this.slotEnd;
     const lastHour = Math.max(end?.hour ?? 23, this.currentHour);
     // From hh:55, no minute of the current hour is after now.
@@ -255,11 +268,12 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     );
     this.hours = Array.from({ length: lastHour - firstHour + 1 }, (_, index) => firstHour + index);
 
-    // Propose 5 minutes from now, rounded up to the next 5 minutes, but not after the end.
-    // Without a slot, after 23:55 the proposal stays at 23:55: the leaving time is today.
-    const desired = Math.ceil((this.currentHour * 60 + this.currentTime + 5) / 5) * 5;
-    const last = end ? end.hour * 60 + end.minute : 23 * 60 + 55;
-    const proposal = Math.min(desired, last);
+    // With an open slot, propose the end of the half-day: most members stay until then (#192).
+    // Without a slot, propose 5 minutes from now, rounded up to the next 5 minutes; after
+    // 23:55 the proposal stays at 23:55: the leaving time is today.
+    const proposal = end
+      ? end.hour * 60 + end.minute
+      : Math.min(Math.ceil((this.currentHour * 60 + this.currentTime + 5) / 5) * 5, 23 * 60 + 55);
     this.selectedTime.hour = Math.floor(proposal / 60);
     this.selectedTime.minute = proposal % 60;
     this.coerceClosingMinutes();

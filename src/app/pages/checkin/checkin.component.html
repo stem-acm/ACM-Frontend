@@ -14,7 +14,7 @@
   }
   @default {
     @if (isOpen) {
-      <app-stepper [slot]="currentSlot" [timeZone]="timezone" />
+      <app-stepper [slot]="currentSlot" [daySlots]="todaySlots" [timeZone]="timezone" />
     } @else {
       <section class="closed-screen">
         <h1>ACM Closed</h1>

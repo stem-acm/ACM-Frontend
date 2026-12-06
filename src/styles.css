@@ -285,6 +285,9 @@ h6 {
   background: #eaf0fa;
   font-weight: 700;
 }
+.acm-menu a.acm-nav-mobile-only {
+  display: none;
+}
 .acm-navbar-actions {
   display: flex;
   align-items: center;
@@ -1335,6 +1338,9 @@ input[type='radio'] {
     min-height: 44px;
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+  .acm-menu a.acm-nav-mobile-only {
+    display: inline-flex;
   }
   .acm-navbar-actions {
     flex-shrink: 0;

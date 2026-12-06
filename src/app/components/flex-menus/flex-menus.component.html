@@ -4,6 +4,7 @@
       <a
         z-button
         zType="ghost"
+        [class]="item.mobileOnly ? 'acm-nav-mobile-only' : ''"
         [routerLink]="[item.route]"
         routerLinkActive="is-active"
         [routerLinkActiveOptions]="{ exact: item.exact }"

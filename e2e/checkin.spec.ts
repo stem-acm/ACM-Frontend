@@ -1,7 +1,7 @@
 import { Page } from '@playwright/test';
 import { Activity, ApiHelper, Checkin, CheckinSchedule, Member } from './fixtures/api';
 import { installFakeCamera } from './fixtures/fake-camera';
-import { atLocalHour, LocalClock, localClock, pad } from './fixtures/clock';
+import { atLocalHour, localClock, pad } from './fixtures/clock';
 import { fetchQrPayload, QrPayload, qrImageDataUrl } from './fixtures/qr';
 import { expect, test } from './fixtures/test';
 
@@ -161,15 +161,6 @@ async function withSchedule(
   }
 }
 
-/**
- * The leaving time that the picker shows first: now + 5 minutes, rounded up to the
- * next multiple of 5 (the hour goes on after :55).
- */
-function pickerDefault(clock: LocalClock): { hour: string; minute: string } {
-  const total = Math.ceil((clock.hour * 60 + clock.minute + 5) / 5) * 5;
-  return { hour: pad(Math.floor(total / 60)), minute: pad(total % 60) };
-}
-
 /** The same slots on every day of the week, so that the day of the run does not matter. */
 function everyDay(slots: { start: string; end: string }[]) {
   return (schedule: CheckinSchedule) => {
@@ -243,9 +234,10 @@ test.describe('F7 Check-in', () => {
           clock.now,
           await fetchQrPayload(api, scene.member.registrationNumber),
         );
-        // At 09:mm the picker shows about 09:mm + 5; the leaving time is set to 11:30.
+        // At 09:mm the picker shows the end of the morning slots, 12:00 (#192); the leaving
+        // time is set to 11:30.
         await chooseActivityAndScan(page, scene.activity, {
-          shown: pickerDefault(clock),
+          shown: { hour: '12', minute: '00' },
           hour: '11',
           minute: '30',
         });
@@ -673,13 +665,14 @@ test.describe('F7 Check-in', () => {
           await activityTile(page, scene.activity).click();
           await expect(stepHeading(page, LEAVING_TIME)).toBeVisible();
 
-          // At 10:00 the picker shows 10:05. The hour part pulses, so it is never "stable".
+          // At 10:00 the picker shows the end of the slot, 10:30 (#192). The hour part pulses,
+          // so it is never "stable".
           await page.getByRole('button', { name: '10', exact: true }).click({ force: true });
           const hours = page.locator('.hour-picker .minute-option');
           await expect(hours).toHaveText(['10']);
           await hours.first().click();
 
-          await page.getByRole('button', { name: '05', exact: true }).click({ force: true });
+          await page.getByRole('button', { name: '30', exact: true }).click({ force: true });
           const minutes = page.locator('.minute-picker .minute-option');
           // 10:00 is not after now: the minutes start at 05.
           await expect(minutes).toHaveText(['05', '10', '15', '20', '25', '30']);
@@ -712,10 +705,10 @@ test.describe('F7 Check-in', () => {
           await page.goto('/checkin');
           await expect(stepHeading(page, CLOSED)).toHaveCount(0);
 
-          // The picker starts at 16:mm + 5 in the zone of the app; 17:45 is stored as
-          // 17:45 in that zone.
+          // The picker starts at the end of the afternoon slots, 18:00 (#192), in the zone of
+          // the app; 17:45 is stored as 17:45 in that zone.
           await chooseActivityAndScan(page, scene.activity, {
-            shown: pickerDefault(clock),
+            shown: { hour: '18', minute: '00' },
             hour: '17',
             minute: '45',
           });

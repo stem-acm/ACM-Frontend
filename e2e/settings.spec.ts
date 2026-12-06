@@ -111,12 +111,17 @@ async function deactivate(api: ApiHelper, accounts: { id: number; role: Role }[]
 }
 
 test.describe('F11 Settings', () => {
-  test('F11.1 role tabs admin / intern / volunteer show each role policy equal to the API', async ({
+  test('F11.1 role tabs admin / intern / volunteer / checkin show each role policy equal to the API', async ({
     page,
     api,
   }) => {
     const policies = await api.getRolePolicies();
-    expect(policies.map(policy => policy.role).sort()).toEqual(['admin', 'intern', 'volunteer']);
+    expect(policies.map(policy => policy.role).sort()).toEqual([
+      'admin',
+      'checkin',
+      'intern',
+      'volunteer',
+    ]);
 
     await openAccess(page);
     for (const policy of policies) {

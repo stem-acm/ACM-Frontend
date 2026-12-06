@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { ADMIN_STORAGE_STATE, API_URL, BASE_URL, TOKEN_STORAGE_KEY } from './env';
 import { sql } from './stack';
 
-export type Role = 'admin' | 'intern' | 'volunteer';
+export type Role = 'admin' | 'intern' | 'volunteer' | 'checkin';
 
 export interface TestAccount {
   id: number;

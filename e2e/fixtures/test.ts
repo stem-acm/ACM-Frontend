@@ -95,8 +95,8 @@ export async function newGuestPage(
   return { context, page: await context.newPage() };
 }
 
-/** Accounts created by the setup project, by role. */
-export function readAccounts(): Record<Exclude<Role, 'admin'>, TestAccount> {
+/** Accounts created by the setup project, by role (none for admin and checkin). */
+export function readAccounts(): Record<Exclude<Role, 'admin' | 'checkin'>, TestAccount> {
   if (!existsSync(ACCOUNTS_FILE)) {
     throw new Error(`${ACCOUNTS_FILE} not found. Run the setup project first.`);
   }

@@ -34,7 +34,7 @@
   </div>
 
   <!-- Step 1: Choose Activities -->
-  <div class="content" *ngIf="currentStep === 1">
+  <div class="content activities-step" *ngIf="currentStep === 1">
     <h2 class="title">{{ 'checkin.chooseActivities' | translate }}:</h2>
 
     <div *ngIf="!loading" class="activities-grid">
@@ -42,17 +42,17 @@
         role="button"
         tabindex="0"
         *ngFor="let activity of activities"
-        class="hover:scale-[1.02] flex flex-col items-center cursor-pointer"
+        class="activity-tile hover:scale-[1.02] flex flex-col items-center cursor-pointer"
         [class.selected]="isActivitySelected(activity)"
         (click)="toggleActivity(activity)"
       >
         <div
-          class="h-32 w-32 flex justify-center items-center text-8xl pb-4 rounded-2xl bg-gray-200/90 hover:bg-[#173f87]"
+          class="activity-tile-emoji w-full aspect-square flex justify-center items-center text-8xl pb-4 rounded-2xl bg-gray-200/90 hover:bg-[#173f87]"
         >
           {{ activity.emoji || '😊' }}
         </div>
-        <div class="uppercase font-black text-center text-lg text-[#173f87]">
-          {{ activity.name }}
+        <div class="activity-tile-name uppercase font-black text-center text-base text-[#173f87]">
+          <span class="activity-tile-name-text">{{ activity.name }}</span>
         </div>
       </div>
     </div>

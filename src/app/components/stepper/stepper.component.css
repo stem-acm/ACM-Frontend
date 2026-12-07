@@ -108,50 +108,62 @@
   letter-spacing: 1px;
 }
 
+/*
+ * Every activity tile has the same width, whatever the length of its name
+ * (stem-acm/ACM-Frontend#197). 192px is tuned for iPads in portrait, where the
+ * stepper panel leaves the viewport width minus 96px (16px margin + 32px padding
+ * on each side): 3 tiles per row from the iPad mini (744px: 648px left, 3 tiles
+ * take 624px) to the iPad Pro 11" (834px: 738px left, 4 tiles would take 840px),
+ * and 4 on the iPad Pro 12.9" (1024px). The 900px max-width caps larger screens
+ * at 4 tiles per row (840px).
+ */
 .activities-grid {
+  --activity-tile-width: 192px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 20px;
-  margin: 0 auto;
+  grid-template-columns: repeat(auto-fill, var(--activity-tile-width));
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
   max-width: 900px;
+  margin: 0 auto;
+}
+
+/* The grid needs a definite width to know how many 192px columns fit. */
+.activities-step {
+  width: 100%;
+}
+
+.activity-tile {
+  min-width: 0;
+}
+
+/*
+ * Up to 3 lines: a 40-character name (the add-activity form's limit) fits in full.
+ * The box is always 3 lines tall so every tile has the same height; a name of 1 or
+ * 2 lines is centred in it, a name of 3 lines fills it.
+ */
+.activity-tile-name {
+  width: 100%;
+  height: calc(3 * 1.5rem);
+  line-height: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.activity-tile-name-text {
+  width: 100%;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 
 /* Selected activity should have the same style as hover */
 .activities-grid .selected > div:first-child {
   background-color: #173f87 !important;
-}
-
-.activity-card {
-  background: #eaf0fa;
-  border-radius: 20px;
-  padding: 30px 20px;
-  cursor: pointer;
-  transition: all 0.3s;
-  border: 3px solid transparent;
-}
-
-.activity-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-}
-
-.activity-card.selected {
-  background: #173f87;
-  border-color: #173f87;
-}
-
-.activity-card.selected .activity-name {
-  color: white;
-}
-
-.activity-icon {
-  font-size: 75px;
-}
-
-.activity-name {
-  color: #173f87;
-  font-weight: bold;
-  font-size: 14px;
 }
 
 .time-picker {
@@ -460,18 +472,6 @@
     align-items: center;
   }
 
-  .activities-grid {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 30px;
-    padding: 0 30px;
-  }
-
-  .activity-card {
-    width: 140px;
-  }
-
   /*  .stepper {
     margin-top: 75px;
   } */
@@ -496,14 +496,6 @@
 
   .content {
     margin-top: 40px;
-  }
-
-  .activities-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  .activity-card {
-    width: 140px;
   }
 
   .hour-picker {
@@ -532,9 +524,14 @@
     margin-top: 40px;
   }
 
+  /* Phones: 2 tiles per row, narrower than 192px when needed, never overflowing. */
   .activities-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, var(--activity-tile-width)));
+    gap: 16px;
+  }
+
+  .activity-tile-emoji {
+    font-size: 4rem;
   }
 
   .step-circle {

@@ -1,0 +1,21 @@
+.checkin-header {
+  position: relative;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: fit-content;
+  gap: 1rem;
+  padding: 0.75rem;
+  background: transparent;
+}
+
+/* Development only: the logo on the left, the sign-out button on the right. */
+.checkin-header--signout {
+  justify-content: space-between;
+  width: auto;
+}
+
+.checkin-signout {
+  background: #fff;
+}

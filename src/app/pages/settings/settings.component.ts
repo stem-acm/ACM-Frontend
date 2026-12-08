@@ -24,7 +24,7 @@ import { GeneralSettingsComponent } from './general-settings/general-settings.co
 import { CanDeactivateFn } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 
-type Role = 'admin' | 'intern' | 'volunteer';
+type Role = 'admin' | 'intern' | 'volunteer' | 'checkin';
 interface Policy {
   role: Role;
   active: boolean;
@@ -77,7 +77,7 @@ export class SettingsComponent implements OnInit {
    */
   generalDirty = false;
   checkinDirty = false;
-  roles: Role[] = ['admin', 'intern', 'volunteer'];
+  roles: Role[] = ['admin', 'intern', 'volunteer', 'checkin'];
   selectedRole: Role = 'intern';
   policies: Policy[] = [];
   accounts: Account[] = [];

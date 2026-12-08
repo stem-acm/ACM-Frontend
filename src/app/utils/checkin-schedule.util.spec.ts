@@ -7,6 +7,7 @@ import {
   dayError,
   formatCountdown,
   formatDaySchedule,
+  halfDayEnd,
   normalizeSchedule,
   openingState,
   scheduleSummary,
@@ -123,6 +124,38 @@ describe('checkin-schedule util', () => {
     });
   });
 
+  describe('halfDayEnd (#192)', () => {
+    const slots = [
+      { start: '08:00', end: '10:00' },
+      { start: '10:15', end: '12:00' },
+      { start: '14:00', end: '16:00' },
+      { start: '16:15', end: '18:00' },
+    ];
+
+    it('gives the end of the last morning slot for a morning slot', () => {
+      expect(halfDayEnd(slots, slots[0])).toBe('12:00');
+      expect(halfDayEnd(slots, slots[1])).toBe('12:00');
+    });
+
+    it('gives the end of the last afternoon slot for an afternoon slot', () => {
+      expect(halfDayEnd(slots, slots[2])).toBe('18:00');
+      expect(halfDayEnd(slots, slots[3])).toBe('18:00');
+    });
+
+    it('puts a slot that starts at 12:00 in the afternoon', () => {
+      const day = [
+        { start: '08:00', end: '12:00' },
+        { start: '12:00', end: '15:00' },
+      ];
+      expect(halfDayEnd(day, day[0])).toBe('12:00');
+      expect(halfDayEnd(day, day[1])).toBe('15:00');
+    });
+
+    it('gives the end of the slot itself without the slots of the day', () => {
+      expect(halfDayEnd([], { start: '09:00', end: '16:30' })).toBe('16:30');
+    });
+  });
+
   describe('openingState', () => {
     it('opens at the start of a slot and closes at its end', () => {
       const schedule = defaultSchedule();
@@ -142,6 +175,10 @@ describe('checkin-schedule util', () => {
         open: true,
         day: 'tuesday',
         slot: { start: '08:00', end: '12:00' },
+        slots: [
+          { start: '08:00', end: '12:00' },
+          { start: '15:00', end: '18:00' },
+        ],
       });
     });
 

@@ -11,6 +11,8 @@ import {
   openingState,
   scheduleSummary,
 } from '@/app/utils/checkin-schedule.util';
+import { isChristmasDay, isChristmasSeason } from '@/app/utils/christmas.util';
+import { NightSkyComponent } from '@/app/components/christmas/night-sky.component';
 
 /** How often the kiosk reads the schedule again, so that a change in Settings reaches it. */
 const SCHEDULE_REFRESH_MS = 60_000;
@@ -18,7 +20,7 @@ const SCHEDULE_REFRESH_MS = 60_000;
 @Component({
   selector: 'app-checkin',
   standalone: true,
-  imports: [StepperComponent, TranslateModule],
+  imports: [StepperComponent, TranslateModule, NightSkyComponent],
   templateUrl: './checkin.component.html',
   styleUrl: './checkin.component.css',
 })
@@ -34,10 +36,16 @@ export class CheckinComponent implements OnInit, OnDestroy {
   isOpen = false;
   /** The slot open now, for the leaving-time choices of the stepper. */
   currentSlot: ScheduleSlot | null = null;
+  /** The slots of today, so that the stepper finds the end of the half-day. */
+  todaySlots: ScheduleSlot[] = [];
   countdown = '';
   hasNextOpening = false;
   /** The opening hours of the closed screen, one group of days per entry. */
   hours: HoursGroup[] = [];
+  /** True from 1 December to 6 January: the page shows its Christmas easter eggs (#201). */
+  christmas = false;
+  /** True on 24 and 25 December: the closed screen shows a Christmas verse. */
+  christmasDay = false;
   private timer?: ReturnType<typeof setInterval>;
   private refreshTimer?: ReturnType<typeof setInterval>;
   private scheduleSubscription?: Subscription;
@@ -83,6 +91,8 @@ export class CheckinComponent implements OnInit, OnDestroy {
   }
 
   updateOpeningState(now = new Date()) {
+    this.christmas = isChristmasSeason(now, this.timezone);
+    this.christmasDay = isChristmasDay(now, this.timezone);
     if (!this.schedule) return;
     // The schedule is in the time zone of the app, regardless of the device time zone.
     const state = openingState(this.schedule, now, this.timezone);
@@ -95,11 +105,20 @@ export class CheckinComponent implements OnInit, OnDestroy {
       ) {
         this.currentSlot = state.slot;
       }
+      if (!sameSlots(this.todaySlots, state.slots)) this.todaySlots = state.slots;
       return;
     }
     this.currentSlot = null;
+    this.todaySlots = [];
     this.hasNextOpening = state.secondsUntilOpening !== null;
     this.countdown =
       state.secondsUntilOpening === null ? '' : formatCountdown(state.secondsUntilOpening);
   }
+}
+
+function sameSlots(a: ScheduleSlot[], b: ScheduleSlot[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((slot, index) => slot.start === b[index].start && slot.end === b[index].end)
+  );
 }

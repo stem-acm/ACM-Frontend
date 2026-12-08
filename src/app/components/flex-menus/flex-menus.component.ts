@@ -4,6 +4,14 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { AuthService } from '@/app/services/auth.service';
 
+export interface FlexMenuItem {
+  route: string;
+  labelKey: string;
+  exact: boolean;
+  permission?: string;
+  mobileOnly?: boolean;
+}
+
 @Component({
   selector: 'app-flex-menus',
   standalone: true,
@@ -14,7 +22,7 @@ import { AuthService } from '@/app/services/auth.service';
 export class FlexMenusComponent {
   auth = inject(AuthService);
   @Input() mobileOpen = false;
-  public menus: { route: string; labelKey: string; exact: boolean; permission?: string }[] = [
+  public menus: FlexMenuItem[] = [
     {
       route: '/',
       labelKey: 'nav.home',
@@ -44,6 +52,13 @@ export class FlexMenusComponent {
       labelKey: 'nav.checkin-history',
       exact: false,
       permission: 'checkins.view',
+    },
+    {
+      route: '/checkin',
+      labelKey: 'nav.checkin',
+      exact: false,
+      permission: 'checkins.create',
+      mobileOnly: true,
     },
     {
       route: '/book',

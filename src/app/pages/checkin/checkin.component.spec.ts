@@ -14,6 +14,7 @@ import { CheckinComponent } from './checkin.component';
 @Component({ selector: 'app-stepper', standalone: true, template: '' })
 class StepperStubComponent {
   @Input() slot: ScheduleSlot | null = null;
+  @Input() daySlots: ScheduleSlot[] = [];
   @Input() timeZone: string | null = null;
 }
 
@@ -200,6 +201,7 @@ describe('CheckinComponent', () => {
       .find(instance => instance instanceof StepperStubComponent) as StepperStubComponent;
     expect(stub).toBeDefined();
     expect(stub.slot).toEqual({ start: '09:00', end: '16:00' });
+    expect(stub.daySlots).toEqual([{ start: '09:00', end: '16:00' }]);
     expect(stub.timeZone).toBe(MAHAJANGA);
     expect(closedHeading()).toBeNull();
   });

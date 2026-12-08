@@ -52,6 +52,7 @@
     "accountsDescription": "Attribuez un rôle et activez ou désactivez chaque compte.",
     "roleStateHelp": "Activez ou désactivez ce rôle pour tous ses comptes.",
     "adminLock": "Le rôle admin reste actif pour garder l'accès aux paramètres.",
+    "checkinLock": "Le rôle pointage peut seulement enregistrer les entrées : ses permissions ne peuvent pas être modifiées. Ses sessions se terminent chaque jour à minuit (UTC+3).",
     "active": "Actif",
     "inactive": "Inactif",
     "status": "Statut",
@@ -65,7 +66,12 @@
     "createError": "Impossible de créer le compte. Vérifiez les informations et réessayez.",
     "addAccount": "Ajouter un compte",
     "createAccount": "Créer le compte",
-    "roles": { "admin": "Admin", "intern": "Stagiaire", "volunteer": "Bénévole" },
+    "roles": {
+      "admin": "Admin",
+      "intern": "Stagiaire",
+      "volunteer": "Bénévole",
+      "checkin": "Pointage"
+    },
     "groups": {
       "dashboard": "Tableau de bord",
       "members": "Membres",
@@ -621,6 +627,12 @@
     "completeCheckIn": "Terminer l'enregistrement",
     "hoursZone": "Fuseau horaire : {{timezone}}",
     "noOpening": "Aucune ouverture n'est prévue."
+  },
+  "christmas": {
+    "merry": "Joyeux Noël",
+    "greeting": "Joyeux Noël de la part de l'équipe ACM",
+    "verse": "Today in the town of David a Savior has been born to you; he is the Messiah, the Lord.",
+    "verseRef": "Luke 2:11 (NIV)"
   },
   "certificateEditor": {
     "back": "Retour aux bénévoles",

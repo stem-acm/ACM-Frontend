@@ -154,7 +154,7 @@ describe('Stepper', () => {
       expect(component.currentHour).toBe(9);
       expect(component.currentTime).toBe(20);
       expect(component.hours).toEqual([9, 10, 11, 12]);
-      expect(component.selectedTime).toEqual({ hour: 9, minute: 25 });
+      expect(component.selectedTime).toEqual({ hour: 12, minute: 0 });
 
       fixture.componentRef.setInput('timeZone', 'UTC');
       fixture.detectChanges();
@@ -250,7 +250,15 @@ describe('Stepper', () => {
       component.currentTime = 56;
       component.setTimeInput();
       expect(component.hours?.[0]).toBe(15);
-      expect(component.selectedTime).toEqual({ hour: 15, minute: 5 });
+      expect(component.selectedTime).toEqual({ hour: 18, minute: 0 });
+    });
+
+    it('proposes 5 minutes from now without a slot', () => {
+      fixture.componentRef.setInput('slot', null);
+      component.currentHour = 14;
+      component.currentTime = 36;
+      component.setTimeInput();
+      expect(component.selectedTime).toEqual({ hour: 14, minute: 45 });
     });
 
     it('stops the proposal at 23:55 without a slot', () => {
@@ -264,7 +272,7 @@ describe('Stepper', () => {
       expect(component.selectedTime).toEqual({ hour: 23, minute: 55 });
     });
 
-    it('proposes the end of the slot when it is near', () => {
+    it('proposes the end of the slot', () => {
       fixture.componentRef.setInput('slot', { start: '09:00', end: '16:30' });
       component.currentHour = 16;
       component.currentTime = 27;
@@ -310,6 +318,53 @@ describe('Stepper', () => {
       const payload = create.calls.mostRecent().args[0] as unknown as Record<string, Date>;
       expect(payload['checkOutTime'].toISOString()).toBe('2026-11-10T11:55:00.000Z');
       expect(payload['checkOutTime'].getTime()).toBeGreaterThan(payload['checkInTime'].getTime());
+    });
+  });
+
+  describe('end of the half-day as the leaving time (#192)', () => {
+    const day = [
+      { start: '08:00', end: '10:00' },
+      { start: '10:15', end: '12:00' },
+      { start: '14:00', end: '16:00' },
+      { start: '16:15', end: '18:00' },
+    ];
+
+    function checkInAt(hour: number, minute: number, slot: { start: string; end: string }) {
+      fixture.componentRef.setInput('slot', slot);
+      fixture.componentRef.setInput('daySlots', day);
+      component.currentHour = hour;
+      component.currentTime = minute;
+      component.setTimeInput();
+    }
+
+    it('proposes the end of the last morning slot', () => {
+      checkInAt(8, 40, day[0]);
+      expect(component.selectedTime).toEqual({ hour: 12, minute: 0 });
+      checkInAt(10, 30, day[1]);
+      expect(component.selectedTime).toEqual({ hour: 12, minute: 0 });
+    });
+
+    it('proposes the end of the last afternoon slot', () => {
+      checkInAt(14, 20, day[2]);
+      expect(component.selectedTime).toEqual({ hour: 18, minute: 0 });
+    });
+
+    it('offers every time from now to the end of the half-day', () => {
+      checkInAt(8, 40, day[0]);
+      expect(component.hours).toEqual([8, 9, 10, 11, 12]);
+      component.selectHour(12);
+      expect(component.availableMinutes).toEqual([0]);
+      component.selectHour(10);
+      expect(component.availableMinutes).toEqual(component.minutes);
+      component.selectHour(8);
+      expect(component.availableMinutes).toEqual([45, 50, 55]);
+    });
+
+    it('proposes the end of the half-day again when the slots of the day change', () => {
+      checkInAt(8, 40, day[0]);
+      fixture.componentRef.setInput('daySlots', [day[0], { start: '10:15', end: '11:30' }]);
+      fixture.detectChanges();
+      expect(component.selectedTime).toEqual({ hour: 11, minute: 30 });
     });
   });
 });

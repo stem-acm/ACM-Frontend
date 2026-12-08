@@ -1,8 +1,10 @@
 import { Locator } from '@playwright/test';
 import {
   BinaryBitmap,
+  DecodeHintType,
   HybridBinarizer,
   MultiFormatReader,
+  QRCodeReader,
   RGBLuminanceSource,
 } from '@zxing/library';
 import { create, QRCode as QrSymbol, QRCodeMaskPattern, toDataURL } from 'qrcode';
@@ -94,7 +96,15 @@ export async function qrImageDataUrl(payload: QrPayload | string): Promise<strin
   });
 }
 
-/** Decode the actual badge image, including a clone in the print frame. */
+/**
+ * Decode the actual badge image, including a clone in the print frame.
+ *
+ * The badge is a rendered image of the symbol alone (quiet zone included), so
+ * it is read as a pure barcode: zxing samples the modules straight from the
+ * image instead of searching for finder patterns. That search fails on about
+ * 3 in 10 of these crisp, still badges (the same quirk as for the fake camera,
+ * see qrImageDataUrl), whereas a camera, with its varying frames, reads them.
+ */
 export async function decodeQrImage(image: Locator): Promise<string> {
   const pixels = await image.evaluate(async element => {
     const img = element as HTMLImageElement;
@@ -116,5 +126,6 @@ export async function decodeQrImage(image: Locator): Promise<string> {
     pixels.width,
     pixels.height,
   );
-  return new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(source))).getText();
+  const hints = new Map([[DecodeHintType.PURE_BARCODE, true]]);
+  return new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(source)), hints).getText();
 }

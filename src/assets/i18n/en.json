@@ -52,6 +52,7 @@
     "accountsDescription": "Assign a role and activate or deactivate each account.",
     "roleStateHelp": "Turn this role on or off for all its accounts.",
     "adminLock": "Admin stays active so Settings remains accessible.",
+    "checkinLock": "The check-in role can only create check-ins: its permissions cannot be changed. Its sessions end every day at 12:00 AM (UTC+3).",
     "active": "Active",
     "inactive": "Inactive",
     "status": "Status",
@@ -65,7 +66,12 @@
     "createError": "Could not create the account. Check the details and try again.",
     "addAccount": "Add account",
     "createAccount": "Create account",
-    "roles": { "admin": "Admin", "intern": "Intern", "volunteer": "Volunteer" },
+    "roles": {
+      "admin": "Admin",
+      "intern": "Intern",
+      "volunteer": "Volunteer",
+      "checkin": "Check-in"
+    },
     "groups": {
       "dashboard": "Dashboard",
       "members": "Members",
@@ -621,6 +627,12 @@
     "completeCheckIn": "Complete Check-In / Midira tompoko",
     "hoursZone": "Time zone: {{timezone}}",
     "noOpening": "No opening is scheduled."
+  },
+  "christmas": {
+    "merry": "Merry Christmas / Tratry ny Noely",
+    "greeting": "Merry Christmas from the ACM team / Tratry ny Noely avy amin'ny ekipan'ny ACM",
+    "verse": "Today in the town of David a Savior has been born to you; he is the Messiah, the Lord.",
+    "verseRef": "Luke 2:11 (NIV)"
   },
   "certificateEditor": {
     "back": "Back to volunteers",

@@ -167,8 +167,23 @@ function timeSeconds(time: string): number {
   return hour * 3600 + minute * 60;
 }
 
+/** Slots that start at or after this time are in the afternoon. */
+const AFTERNOON_START = '12:00';
+
+/**
+ * The end of the last slot of the half-day of `slot` (morning: slots that start before 12:00;
+ * afternoon: slots that start at 12:00 or later). `slot` counts even when `slots` lacks it.
+ */
+export function halfDayEnd(slots: ScheduleSlot[], slot: ScheduleSlot): string {
+  const afternoon = slot.start >= AFTERNOON_START;
+  // `HH:mm` texts compare in the same order as the times.
+  return slots
+    .filter(item => item.start >= AFTERNOON_START === afternoon)
+    .reduce((end, item) => (item.end > end ? item.end : end), slot.end);
+}
+
 export type OpeningState =
-  | { open: true; day: CheckinDay; slot: ScheduleSlot }
+  | { open: true; day: CheckinDay; slot: ScheduleSlot; slots: ScheduleSlot[] }
   | { open: false; secondsUntilOpening: number | null };
 
 /**
@@ -183,7 +198,7 @@ export function openingState(schedule: CheckinSchedule, now: Date, timeZone: str
     const slot = today.slots.find(
       item => timeSeconds(item.start) <= seconds && seconds < timeSeconds(item.end),
     );
-    if (slot) return { open: true, day, slot };
+    if (slot) return { open: true, day, slot, slots: today.slots };
   }
 
   for (let offset = 0; offset <= 7; offset++) {

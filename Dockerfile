@@ -5,7 +5,8 @@ RUN npm ci --legacy-peer-deps
 COPY angular.json tsconfig*.json .postcssrc.json ./
 COPY src ./src
 COPY public ./public
-RUN npm run build -- --configuration production
+ARG BUILD_CONFIGURATION=production
+RUN npm run build -- --configuration ${BUILD_CONFIGURATION}
 
 FROM nginx:stable-alpine
 RUN rm /etc/nginx/conf.d/default.conf

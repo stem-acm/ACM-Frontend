@@ -1,7 +1,7 @@
 import { Page } from '@playwright/test';
 import { Activity, ApiHelper, Checkin, CheckinSchedule, Member } from './fixtures/api';
 import { installFakeCamera } from './fixtures/fake-camera';
-import { atLocalHour, LocalClock, localClock, pad } from './fixtures/clock';
+import { atLocalHour, localClock, pad } from './fixtures/clock';
 import { fetchQrPayload, QrPayload, qrImageDataUrl } from './fixtures/qr';
 import { expect, test } from './fixtures/test';
 
@@ -161,15 +161,6 @@ async function withSchedule(
   }
 }
 
-/**
- * The leaving time that the picker shows first: now + 5 minutes, rounded up to the
- * next multiple of 5 (the hour goes on after :55).
- */
-function pickerDefault(clock: LocalClock): { hour: string; minute: string } {
-  const total = Math.ceil((clock.hour * 60 + clock.minute + 5) / 5) * 5;
-  return { hour: pad(Math.floor(total / 60)), minute: pad(total % 60) };
-}
-
 /** The same slots on every day of the week, so that the day of the run does not matter. */
 function everyDay(slots: { start: string; end: string }[]) {
   return (schedule: CheckinSchedule) => {
@@ -243,9 +234,10 @@ test.describe('F7 Check-in', () => {
           clock.now,
           await fetchQrPayload(api, scene.member.registrationNumber),
         );
-        // At 09:mm the picker shows about 09:mm + 5; the leaving time is set to 11:30.
+        // At 09:mm the picker shows the end of the morning slots, 12:00 (#192); the leaving
+        // time is set to 11:30.
         await chooseActivityAndScan(page, scene.activity, {
-          shown: pickerDefault(clock),
+          shown: { hour: '12', minute: '00' },
           hour: '11',
           minute: '30',
         });
@@ -602,6 +594,96 @@ test.describe('F7 Check-in', () => {
     }
   });
 
+  test('F7.17 every activity tile has the same width on iPads in portrait: 3 per row, 4 on the iPad Pro 12.9"', async ({
+    page,
+    api,
+  }) => {
+    const scene = await createScene(api, 'Tilewidth');
+    // The add-activity form allows 40 characters: the longest name must not widen its tile.
+    const longName = `Leadership public speaking ${Date.now()}`.padEnd(40, 'x').slice(0, 40);
+    const extras: Activity[] = [];
+    try {
+      extras.push(await api.createActivity({ name: longName, emoji: '🎤' }));
+      for (const name of ['Wifi', 'Chess', 'Robotics and programming']) {
+        extras.push(await api.createActivity({ name: `${name} ${Date.now()}`, emoji: '🧩' }));
+      }
+      await openCheckin(page, eat('2026-10-27', '09:00'), 'unused'); // Tuesday
+      await expect(activityTile(page, extras[0])).toBeVisible();
+
+      const viewports = [
+        { name: 'iPad mini', width: 744, height: 1133, perRow: 3 },
+        { name: 'iPad 9.7"', width: 768, height: 1024, perRow: 3 },
+        { name: 'iPad Air', width: 820, height: 1180, perRow: 3 },
+        { name: 'iPad Pro 11"', width: 834, height: 1194, perRow: 3 },
+        { name: 'iPad Pro 12.9"', width: 1024, height: 1366, perRow: 4 },
+        { name: 'phone', width: 390, height: 844, perRow: 2 },
+        { name: 'small phone', width: 360, height: 740, perRow: 2 },
+      ];
+      for (const viewport of viewports) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        const boxes = await page.locator('.activities-grid > [role="button"]').evaluateAll(tiles =>
+          tiles.map(tile => {
+            const rect = tile.getBoundingClientRect();
+            return { width: rect.width, height: rect.height, top: rect.top };
+          }),
+        );
+        const label = `${viewport.name} (${viewport.width}px)`;
+        expect(boxes.length, label).toBeGreaterThanOrEqual(5);
+        const widths = new Set(boxes.map(box => box.width));
+        expect(widths.size, `${label}: one tile width`).toBe(1);
+        // Phones shrink the tiles to keep 2 per row; iPads show the fixed 192px.
+        if (viewport.width >= 744) {
+          expect([...widths], `${label}: tile width`).toEqual([192]);
+          // The 40-character name is shown in full: not cut by the 3-line clamp.
+          const name = activityTile(page, extras[0]).locator('.activity-tile-name-text');
+          expect(
+            await name.evaluate(element => element.scrollHeight <= element.clientHeight),
+            `${label}: the 40-character name is not cut`,
+          ).toBe(true);
+          // Names of 1 or 2 lines are centred in the 3-line name box; 3 lines fill it.
+          const offsets = await page.locator('.activity-tile-name').evaluateAll(boxes =>
+            boxes.map(box => {
+              const outer = box.getBoundingClientRect();
+              const inner = box.firstElementChild!.getBoundingClientRect();
+              return {
+                lines: Math.round(inner.height / 24),
+                top: inner.top - outer.top,
+                bottom: outer.bottom - inner.bottom,
+              };
+            }),
+          );
+          expect(
+            new Set(offsets.map(offset => offset.lines)),
+            `${label}: 1, 2 and 3 lines`,
+          ).toEqual(new Set([1, 2, 3]));
+          for (const offset of offsets) {
+            expect(
+              Math.abs(offset.top - offset.bottom),
+              `${label}: centred name`,
+            ).toBeLessThanOrEqual(1);
+            if (offset.lines === 3) expect(offset.top, `${label}: 3 lines fill the box`).toBe(0);
+          }
+        }
+        expect(new Set(boxes.map(box => box.height)).size, `${label}: one tile height`).toBe(1);
+        expect(
+          boxes.filter(box => box.top === boxes[0].top).length,
+          `${label}: tiles per row`,
+        ).toBe(viewport.perRow);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          `${label}: no horizontal scroll`,
+        ).toBe(true);
+        await test.info().attach(`step 1 at ${viewport.width}px`, {
+          body: await page.screenshot({ fullPage: true }),
+          contentType: 'image/png',
+        });
+      }
+    } finally {
+      for (const activity of extras) await api.deleteActivityIfExists(activity.id);
+      await cleanup(api, scene);
+    }
+  });
+
   test('F7.13 the actual locally generated badge image is accepted by the check-in camera', async ({
     page,
     api,
@@ -673,13 +755,14 @@ test.describe('F7 Check-in', () => {
           await activityTile(page, scene.activity).click();
           await expect(stepHeading(page, LEAVING_TIME)).toBeVisible();
 
-          // At 10:00 the picker shows 10:05. The hour part pulses, so it is never "stable".
+          // At 10:00 the picker shows the end of the slot, 10:30 (#192). The hour part pulses,
+          // so it is never "stable".
           await page.getByRole('button', { name: '10', exact: true }).click({ force: true });
           const hours = page.locator('.hour-picker .minute-option');
           await expect(hours).toHaveText(['10']);
           await hours.first().click();
 
-          await page.getByRole('button', { name: '05', exact: true }).click({ force: true });
+          await page.getByRole('button', { name: '30', exact: true }).click({ force: true });
           const minutes = page.locator('.minute-picker .minute-option');
           // 10:00 is not after now: the minutes start at 05.
           await expect(minutes).toHaveText(['05', '10', '15', '20', '25', '30']);
@@ -712,10 +795,10 @@ test.describe('F7 Check-in', () => {
           await page.goto('/checkin');
           await expect(stepHeading(page, CLOSED)).toHaveCount(0);
 
-          // The picker starts at 16:mm + 5 in the zone of the app; 17:45 is stored as
-          // 17:45 in that zone.
+          // The picker starts at the end of the afternoon slots, 18:00 (#192), in the zone of
+          // the app; 17:45 is stored as 17:45 in that zone.
           await chooseActivityAndScan(page, scene.activity, {
-            shown: pickerDefault(clock),
+            shown: { hour: '18', minute: '00' },
             hour: '17',
             minute: '45',
           });

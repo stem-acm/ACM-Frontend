@@ -46,6 +46,8 @@ jobs:
         with:
           context: .
           file: Dockerfile
+          build-args: |
+            BUILD_CONFIGURATION=${{ github.ref_name == 'master' && 'production' || 'staging' }}
           push: true
           tags: |
             ghcr.io/stem-acm/acm-frontend:${{ steps.meta.outputs.tag }}

@@ -48,6 +48,27 @@
               ],
               "outputHashing": "all"
             },
+            "staging": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.5MB",
+                  "maximumError": "2MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "10kB",
+                  "maximumError": "10kB"
+                }
+              ],
+              "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.staging.ts"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -70,6 +91,9 @@
           "configurations": {
             "production": {
               "buildTarget": "ACM-Frontend:build:production"
+            },
+            "staging": {
+              "buildTarget": "ACM-Frontend:build:staging"
             },
             "development": {
               "buildTarget": "ACM-Frontend:build:development"

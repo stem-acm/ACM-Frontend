@@ -130,7 +130,14 @@
 
 /* The grid needs a definite width to know how many 192px columns fit. */
 .activities-step {
+  position: relative;
   width: 100%;
+}
+
+/* The petals stay behind the title and the tiles. */
+.activities-step > :not(app-petals) {
+  position: relative;
+  z-index: 1;
 }
 
 .activity-tile {
@@ -406,6 +413,7 @@
 }
 
 .success-badge {
+  position: relative;
   animation: scaleIn 0.5s ease-out;
 }
 
@@ -567,5 +575,83 @@
 
   .scan-title {
     margin-top: -10px;
+  }
+}
+
+/* Christmas easter eggs (#201): follow the star. Quiet, and still with reduced motion. */
+.tile-star {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  z-index: 2;
+}
+
+/* The minutes circle wears a Santa beanie: room above it, so the hat clears the title. */
+.time-display--beanie {
+  margin-top: 46px;
+}
+
+.time-display--beanie .time-part.minute {
+  position: relative;
+}
+
+.time-separator--stars {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.time-separator--stars app-star {
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* At 12:25 the two stars of the colon meet and become one. */
+.time-separator--stars.lit app-star:first-of-type {
+  transform: translateY(20px) scale(1.7) rotate(45deg);
+}
+
+.time-separator--stars.lit app-star:last-of-type {
+  transform: translateY(-20px) scale(1.7);
+}
+
+.christmas-whisper {
+  margin: 0;
+  color: #173f87;
+  font-size: 18px;
+  font-weight: 700;
+  opacity: 0;
+  animation: christmas-whisper 4.5s ease-in-out forwards;
+}
+
+@keyframes christmas-whisper {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.02em;
+  }
+  25%,
+  75% {
+    opacity: 1;
+    letter-spacing: 0.08em;
+  }
+  100% {
+    opacity: 0;
+    letter-spacing: 0.08em;
+  }
+}
+
+.christmas-greeting {
+  margin: -6px 0 28px;
+  color: #173f87;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-separator--stars app-star {
+    transition: none;
+  }
+  .christmas-whisper {
+    animation: none;
+    opacity: 1;
   }
 }

@@ -20,3 +20,21 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+
+/* Christmas easter eggs (#201). */
+.christmas-verse {
+  max-width: 32rem;
+  margin: 0;
+  color: #444441;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.1rem;
+  font-style: italic;
+}
+
+.christmas-verse cite {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  font-style: normal;
+  color: #5f5e5a;
+}

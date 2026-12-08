@@ -628,6 +628,12 @@
     "hoursZone": "Time zone: {{timezone}}",
     "noOpening": "No opening is scheduled."
   },
+  "christmas": {
+    "merry": "Merry Christmas / Tratry ny Noely",
+    "greeting": "Merry Christmas from the ACM team / Tratry ny Noely avy amin'ny ekipan'ny ACM",
+    "verse": "Today in the town of David a Savior has been born to you; he is the Messiah, the Lord.",
+    "verseRef": "Luke 2:11 (NIV)"
+  },
   "certificateEditor": {
     "back": "Back to volunteers",
     "title": "Volunteer certificate",

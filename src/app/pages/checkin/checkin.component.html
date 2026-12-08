@@ -17,12 +17,21 @@
       <app-stepper [slot]="currentSlot" [daySlots]="todaySlots" [timeZone]="timezone" />
     } @else {
       <section class="closed-screen">
+        @if (christmas) {
+          <app-night-sky />
+        }
         <h1>ACM Closed</h1>
         @if (hasNextOpening) {
           <p>American Corner of Mahajanga opens in</p>
           <p class="countdown" role="timer" aria-label="Time until opening">{{ countdown }}</p>
         } @else {
           <p>{{ 'checkin.noOpening' | translate }}</p>
+        }
+        @if (christmasDay) {
+          <blockquote class="christmas-verse" data-testid="christmas-verse">
+            <p>{{ 'christmas.verse' | translate }}</p>
+            <cite>{{ 'christmas.verseRef' | translate }}</cite>
+          </blockquote>
         }
         @if (hours.length) {
           <p class="closed-hours">

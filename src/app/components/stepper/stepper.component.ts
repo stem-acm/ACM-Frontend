@@ -31,6 +31,11 @@ import {
   zoneHourMinute,
   zoneTimeOfDay,
 } from '@/app/utils/checkin-schedule.util';
+import { isChristmasSeason, isChristmasTime } from '@/app/utils/christmas.util';
+import { PetalsComponent } from '../christmas/petals.component';
+import { StarComponent } from '../christmas/star.component';
+import { StarBurstComponent } from '../christmas/star-burst.component';
+import { SantaBeanieComponent } from '../christmas/santa-beanie.component';
 
 interface ActivityToDisplay {
   id: number;
@@ -48,6 +53,10 @@ interface ActivityToDisplay {
     NgxSpinnerModule,
     TranslateModule,
     ModalAlertComponent,
+    PetalsComponent,
+    StarComponent,
+    StarBurstComponent,
+    SantaBeanieComponent,
   ],
   templateUrl: './stepper.component.html',
   styleUrls: ['./stepper.component.css'],
@@ -68,6 +77,27 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   @Input() timeZone: string | null = null;
 
   icon = '🔎';
+
+  /** True from 1 December to 6 January: the check-in shows its Christmas easter eggs (#201). */
+  christmas = false;
+  /** The activity tile that carries the star, chosen at random when the activities load. */
+  starActivityId: number | null = null;
+
+  /** True when the chosen leaving time is 12:25, the Christmas secret. */
+  get christmasTime(): boolean {
+    return this.christmas && isChristmasTime(this.selectedTime.hour, this.selectedTime.minute);
+  }
+
+  /** Reads the season again, in the time zone of the app. */
+  refreshChristmas(now = new Date()) {
+    this.christmas = isChristmasSeason(now, this.timeZone);
+  }
+
+  private pickStarActivity() {
+    const ids = this.activities.map(activity => activity.id).filter(id => id != null);
+    if (this.starActivityId !== null && ids.includes(this.starActivityId)) return;
+    this.starActivityId = ids.length ? ids[Math.floor(Math.random() * ids.length)] : null;
+  }
 
   loading = false;
   currentStep = 1;
@@ -164,7 +194,10 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['timeZone']) this.refreshNow();
+    if (changes['timeZone']) {
+      this.refreshNow();
+      this.refreshChristmas();
+    }
     // A new time zone can change the day: choose the activities of the day again.
     if (changes['timeZone'] && !changes['timeZone'].firstChange) this.getActivities();
     if (changes['slot'] || changes['daySlots'] || changes['timeZone']) this.setTimeInput();
@@ -172,6 +205,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit() {
     this.refreshNow();
+    this.refreshChristmas();
     this.setTimeInput();
     this.getActivities();
     this.subscribeToRealTimeActivities();
@@ -238,6 +272,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
         // Combine both lists
         this.activities = [...everydayActivities, ...todayActivities];
+        this.pickStarActivity();
 
         this.loading = false;
       } else {
@@ -348,6 +383,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
   reset() {
     this.currentStep = 1;
+    this.refreshChristmas();
     this.selectedActivities = [];
     this.refreshNow();
     this.selectedTime = { hour: this.currentHour, minute: 0 };

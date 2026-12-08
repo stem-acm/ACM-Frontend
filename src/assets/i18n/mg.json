@@ -628,6 +628,12 @@
     "hoursZone": "Faritry ny ora: {{timezone}}",
     "noOpening": "Tsy misy fotoana fisokafana voalahatra."
   },
+  "christmas": {
+    "merry": "Tratry ny Noely",
+    "greeting": "Tratry ny Noely avy amin'ny ekipan'ny ACM",
+    "verse": "Today in the town of David a Savior has been born to you; he is the Messiah, the Lord.",
+    "verseRef": "Luke 2:11 (NIV)"
+  },
   "certificateEditor": {
     "back": "Hiverina amin'ny mpanao an-tsitrapo",
     "title": "Taratasy fanamarinana ho an'ny mpanao an-tsitrapo",

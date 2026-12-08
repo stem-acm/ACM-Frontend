@@ -628,6 +628,12 @@
     "hoursZone": "Fuseau horaire : {{timezone}}",
     "noOpening": "Aucune ouverture n'est prévue."
   },
+  "christmas": {
+    "merry": "Joyeux Noël",
+    "greeting": "Joyeux Noël de la part de l'équipe ACM",
+    "verse": "Today in the town of David a Savior has been born to you; he is the Messiah, the Lord.",
+    "verseRef": "Luke 2:11 (NIV)"
+  },
   "certificateEditor": {
     "back": "Retour aux bénévoles",
     "title": "Certificat de bénévolat",

@@ -92,7 +92,20 @@
 
   <div class="acm-filter-summary" role="status">
     @if (!isLoading && !loadError) {
-      <span>{{ 'books.loanCount' | translate: { count: totalLoans } }}</span>
+      <span>{{
+        (totalLoans === 1 ? 'ux.oneResult' : 'ux.results') | translate: { count: totalLoans }
+      }}</span>
+    }
+    @if (hasActiveFilters) {
+      <button
+        z-button
+        zType="link"
+        type="button"
+        class="acm-btn acm-btn--link"
+        (click)="clearFilters()"
+      >
+        {{ 'ux.clearFilters' | translate }}
+      </button>
     }
   </div>
 
@@ -123,7 +136,7 @@
           {{ 'ux.retry' | translate }}
         </button>
       </div>
-    } @else if (totalLoans === 0 && (searchWord || selectedStatus !== 'all')) {
+    } @else if (totalLoans === 0 && hasActiveFilters) {
       <app-table-empty [message]="'ux.noMatches'">
         <button
           z-button

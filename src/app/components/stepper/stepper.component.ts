@@ -171,7 +171,14 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   pages: Activity[][] = [];
   /** The page of the carousel that the screen shows. */
   pageIndex = 0;
-  @ViewChild('carousel') private carousel?: ElementRef<HTMLElement>;
+  /** The number of activities on the server, with the ones that are not for today. */
+  total = 0;
+  @ViewChild('carousel') private carouselElement?: ElementRef<HTMLElement>;
+
+  /** Step 1 is a carousel only when the server has more activities than one page holds. */
+  get carousel(): boolean {
+    return this.total > ACTIVITIES_PER_PAGE;
+  }
 
   /** Sorts the activities and cuts them into pages. */
   private setActivities(activities: Activity[]) {
@@ -185,14 +192,14 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Follows a swipe: the page is the one that the carousel stopped on. */
   onCarouselScroll() {
-    const element = this.carousel?.nativeElement;
+    const element = this.carouselElement?.nativeElement;
     if (!element?.clientWidth) return;
     this.pageIndex = Math.round(element.scrollLeft / element.clientWidth);
   }
 
   /** Moves the carousel to a page. */
   goToPage(index: number) {
-    const element = this.carousel?.nativeElement;
+    const element = this.carouselElement?.nativeElement;
     if (!element || index < 0 || index >= this.pages.length) return;
     this.pageIndex = index;
     element.scrollTo({ left: index * element.clientWidth, behavior: 'smooth' });
@@ -307,6 +314,9 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
           return;
         }
 
+        // The server has one more activity, for today or not.
+        this.total++;
+
         // Handle 'everyday' activities separately - add them directly
         if (newActivity.dayOfWeek === 'everyday') {
           this.setActivities([...this.activities, newActivity]);
@@ -347,6 +357,8 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
           const todayActivities = this.filterActivitiesByCurrentDay(
             result.data.filter(activity => activity.dayOfWeek !== 'everyday'),
           );
+
+          this.total = result.pagination?.total ?? result.data.length;
 
           // Combine both lists
           this.setActivities([...everydayActivities, ...todayActivities]);

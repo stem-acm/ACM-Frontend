@@ -97,7 +97,13 @@ describe('Stepper', () => {
         dayOfWeek: 'wednesday',
         createdAt: daysAgo(days),
       }) as unknown as Activity;
-    const response = (data: Activity[]) => of({ success: true, message: '', data });
+    const response = (data: Activity[], total = data.length) =>
+      of({
+        success: true,
+        message: '',
+        data,
+        pagination: { offset: 0, limit: 50, total, hasMore: false },
+      });
 
     it('puts the activities of today only first, newest first', () => {
       const list = [everyday(1, 0, 100), todayOnly(2, 20), everyday(3, 1, 100), todayOnly(4, 2)];
@@ -145,14 +151,36 @@ describe('Stepper', () => {
       expect(fixture.nativeElement.querySelectorAll('.carousel-dot').length).toBe(3);
     });
 
-    it('has no page control when one page holds every activity', () => {
+    it('shows the grid of before, with no carousel, when the server has 10 activities', () => {
       spyOn(TestBed.inject(ActivityService), 'getAllActivity').and.returnValue(
         response(Array.from({ length: 10 }, (_, index) => everyday(index + 1, index, 0))),
       );
       component.getActivities();
       fixture.detectChanges();
-      expect(component.pages.length).toBe(1);
-      expect(fixture.nativeElement.querySelector('[data-testid="carousel-nav"]')).toBeNull();
+      const element: HTMLElement = fixture.nativeElement;
+      expect(component.carousel).toBeFalse();
+      expect(element.querySelector('[data-testid="activity-carousel"]')).toBeNull();
+      expect(element.querySelector('[data-testid="carousel-nav"]')).toBeNull();
+      expect(
+        element.querySelectorAll('[data-testid="activity-grid"] > .activity-tile').length,
+      ).toBe(10);
+    });
+
+    it('shows the carousel when the total of the server is more than 10', () => {
+      // 11 activities on the server, 9 of them for today: one page, so no page control.
+      spyOn(TestBed.inject(ActivityService), 'getAllActivity').and.returnValue(
+        response(
+          Array.from({ length: 9 }, (_, index) => everyday(index + 1, index, 0)),
+          11,
+        ),
+      );
+      component.getActivities();
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      expect(component.carousel).toBeTrue();
+      expect(element.querySelector('[data-testid="activity-grid"]')).toBeNull();
+      expect(element.querySelectorAll('.activity-page').length).toBe(1);
+      expect(element.querySelector('[data-testid="carousel-nav"]')).toBeNull();
     });
 
     it('moves to a page with the arrows and the dots, and not past the ends', () => {

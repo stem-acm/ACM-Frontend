@@ -1,6 +1,7 @@
 import { ZardButtonComponent } from '@/shared/components/button';
 import {
   Component,
+  ElementRef,
   EventEmitter,
   inject,
   Input,
@@ -10,6 +11,7 @@ import {
   OnInit,
   OnDestroy,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ScannerComponent } from '../scanner/scanner.component';
@@ -17,7 +19,7 @@ import { ModalAlertComponent } from '../modal-alert/modal-alert.component';
 import { CheckinService } from '@/app/services/checkin.service';
 import { HttpResult } from '@/app/types/httpResult';
 import { ActivityService } from '@/app/services/activity.service';
-import { Activity, DayOfWeek } from '@/app/interfaces/activity';
+import { Activity } from '@/app/interfaces/activity';
 import { ToastService } from '@/app/services/toast.service';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { Checkin } from '@/app/interfaces/checkin';
@@ -25,17 +27,18 @@ import { SseService } from '@/app/services/sse.service';
 import { Subscription } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 import { ScheduleSlot } from '@/app/interfaces/checkin-schedule';
-import {
-  halfDayEnd,
-  zoneDate,
-  zoneHourMinute,
-  zoneTimeOfDay,
-} from '@/app/utils/checkin-schedule.util';
+import { halfDayEnd, zoneHourMinute, zoneTimeOfDay } from '@/app/utils/checkin-schedule.util';
 import { isChristmasSeason, isChristmasTime } from '@/app/utils/christmas.util';
 import { PetalsComponent } from '../christmas/petals.component';
 import { StarComponent } from '../christmas/star.component';
 import { StarBurstComponent } from '../christmas/star-burst.component';
 import { SantaBeanieComponent } from '../christmas/santa-beanie.component';
+
+/**
+ * A page of the carousel of step 1 holds this number of activities (#207). The page
+ * requests them from the server one page at a time.
+ */
+export const ACTIVITIES_PER_PAGE = 10;
 
 interface ActivityToDisplay {
   id: number;
@@ -120,25 +123,82 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
   private activitySubscription?: Subscription;
 
-  activities: Activity[] = [];
+  /**
+   * The pages of step 1, in the order of the server (#207). A page is `null` until the
+   * server gives it. Without a carousel, the only page holds every activity.
+   */
+  pages: (Activity[] | null)[] = [];
+  /** The page of the carousel that the screen shows. */
+  pageIndex = 0;
+  /** The number of activities of today on the server. */
+  total = 0;
+  /** A new load of the activities gets a new number: late answers of an old load are left. */
+  private activityLoad = 0;
+  private requestedPages = new Set<number>();
+  @ViewChild('carousel') private carouselElement?: ElementRef<HTMLElement>;
+
+  /** The activities that the page has from the server. */
+  get activities(): Activity[] {
+    return this.pages.flatMap(page => page ?? []);
+  }
+
+  /** Step 1 is a carousel only when the server has more activities than one page holds. */
+  get carousel(): boolean {
+    return this.total > ACTIVITIES_PER_PAGE;
+  }
+
+  /** A page keeps its element when the server gives its activities: the scroll does not move. */
+  trackPage(index: number): number {
+    return index;
+  }
+
+  /** One item for each activity of a page that the server did not give yet. */
+  skeletonTiles(index: number): undefined[] {
+    const count = Math.min(ACTIVITIES_PER_PAGE, this.total - index * ACTIVITIES_PER_PAGE);
+    return Array.from({ length: Math.max(0, count) });
+  }
+
+  /** Requests a page of the carousel, once. */
+  private loadPage(index: number) {
+    if (index < 0 || index >= this.pages.length) return;
+    if (this.pages[index] || this.requestedPages.has(index)) return;
+    this.requestedPages.add(index);
+    const load = this.activityLoad;
+    this.activityService
+      .getTodayActivities(index * ACTIVITIES_PER_PAGE, ACTIVITIES_PER_PAGE)
+      .subscribe((result: HttpResult<Activity[]>) => {
+        if (load !== this.activityLoad) return;
+        this.requestedPages.delete(index);
+        if (!result.success) return;
+        this.pages = this.pages.map((page, at) => (at === index ? result.data : page));
+      });
+  }
+
+  /** Shows a page: requests it, and the next one so that a swipe finds it ready. */
+  private showPage(index: number) {
+    this.pageIndex = index;
+    this.loadPage(index);
+    this.loadPage(index + 1);
+  }
+
+  /** Follows a swipe: the page is the one that the carousel stopped on. */
+  onCarouselScroll() {
+    const element = this.carouselElement?.nativeElement;
+    if (!element?.clientWidth) return;
+    const index = Math.round(element.scrollLeft / element.clientWidth);
+    if (index !== this.pageIndex) this.showPage(index);
+  }
+
+  /** Moves the carousel to a page. */
+  goToPage(index: number) {
+    const element = this.carouselElement?.nativeElement;
+    if (!element || index < 0 || index >= this.pages.length) return;
+    this.showPage(index);
+    element.scrollTo({ left: index * element.clientWidth, behavior: 'smooth' });
+  }
   finalActivities: ActivityToDisplay[] = [];
 
   selectedTime = { hour: 18, minute: 0 };
-
-  weekday = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-
-  /**
-   * The day of the week and the `YYYY-MM-DD` date of today in the time zone of the app.
-   * Without a time zone, the device clock is used.
-   */
-  today(now = new Date()): { day: string; date: string } {
-    if (this.timeZone) return zoneDate(now, this.timeZone);
-    const pad = (value: number) => String(value).padStart(2, '0');
-    return {
-      day: this.weekday[now.getDay()],
-      date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-    };
-  }
 
   dateToday = new Date();
   currentHour = new Date(Date.now()).getHours();
@@ -223,31 +283,9 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
       next: (newActivity: Activity) => {
         console.log('[Stepper] Real-time activity received:', newActivity);
 
-        // Check if activity already exists in the list
-        const activityExists = this.activities.some(a => a.id === newActivity.id);
-
-        if (activityExists) {
-          console.log('[Stepper] Activity already exists, skipping:', newActivity.id);
-          return;
-        }
-
-        // Handle 'everyday' activities separately - add them directly
-        if (newActivity.dayOfWeek === 'everyday') {
-          this.activities = [...this.activities, newActivity];
-          console.log('[Stepper] Added everyday activity:', newActivity);
-          return;
-        }
-
-        // Filter other activities by current day
-        const filteredActivities = this.filterActivitiesByCurrentDay([newActivity]);
-
-        // Only add if the filter returned the activity
-        if (filteredActivities.length > 0) {
-          this.activities = [...this.activities, ...filteredActivities];
-          console.log('[Stepper] Updated activities list:', this.activities);
-        } else {
-          console.log('[Stepper] Activity filtered out for today:', newActivity);
-        }
+        // The server filters and sorts the activities: ask it for the list again.
+        if (this.activities.some(a => a.id === newActivity.id)) return;
+        this.getActivities(true);
       },
       error: error => {
         console.error('[Stepper] Error receiving real-time activity:', error);
@@ -255,41 +293,32 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
-  getActivities() {
-    this.loading = true;
+  /**
+   * Gets the first page of the activities of today, and the number of activities. `quiet`
+   * keeps the page on the screen during the request: a new activity arrived.
+   */
+  getActivities(quiet = false) {
+    if (!quiet) this.loading = true;
+    const load = ++this.activityLoad;
+    this.requestedPages.clear();
 
-    this.activityService.getAllActivity().subscribe((result: HttpResult<Activity[]>) => {
-      if (result.success) {
-        // Separate everyday activities
-        const everydayActivities = result.data.filter(
-          activity => activity.dayOfWeek === 'everyday',
-        );
-
-        // Filter activities for today (excluding everyday ones)
-        const todayActivities = this.filterActivitiesByCurrentDay(
-          result.data.filter(activity => activity.dayOfWeek !== 'everyday'),
-        );
-
-        // Combine both lists
-        this.activities = [...everydayActivities, ...todayActivities];
-        this.pickStarActivity();
-
-        this.loading = false;
-      } else {
-        this.toastService.showToast(result.message || 'Failed to get activties');
-      }
-    });
-  }
-
-  /** The activities of today, in the time zone of the app. */
-  filterActivitiesByCurrentDay(activities: Activity[], now = new Date()): Activity[] {
-    const { day, date } = this.today(now);
-    return activities.filter(activity => {
-      if (activity.isPeriodic) return activity.dayOfWeek === (day as DayOfWeek);
-      if (!activity.startDate || !activity.endDate) return false;
-      // The API gives `YYYY-MM-DD` dates, which compare in the same order as texts.
-      return date >= activity.startDate.slice(0, 10) && date <= activity.endDate.slice(0, 10);
-    });
+    this.activityService
+      .getTodayActivities(0, ACTIVITIES_PER_PAGE)
+      .subscribe((result: HttpResult<Activity[]>) => {
+        if (load !== this.activityLoad) return;
+        if (result.success) {
+          this.total = result.pagination?.total ?? result.data.length;
+          const count = Math.max(1, Math.ceil(this.total / ACTIVITIES_PER_PAGE));
+          this.pages = Array.from({ length: count }, (_, index) =>
+            index === 0 ? result.data : null,
+          );
+          this.pickStarActivity();
+          this.loading = false;
+          this.showPage(Math.min(this.pageIndex, count - 1));
+        } else {
+          this.toastService.showToast(result.message || 'Failed to get activties');
+        }
+      });
   }
 
   setTimeInput() {
@@ -378,11 +407,14 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     if (this.currentStep > 1) {
       this.currentStep--;
       if (this.currentStep === 2) this.refreshLeavingTime();
+      // Step 1 is drawn again, on its first page.
+      if (this.currentStep === 1) this.pageIndex = 0;
     }
   }
 
   reset() {
     this.currentStep = 1;
+    this.pageIndex = 0;
     this.refreshChristmas();
     this.selectedActivities = [];
     this.refreshNow();

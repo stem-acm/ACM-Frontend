@@ -620,6 +620,9 @@
   "checkin": {
     "step": "Étape",
     "chooseActivities": "CHOISIR LES ACTIVITÉS",
+    "page": "Page",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
     "leavingTime": "HEURE DE DÉPART",
     "scanBadge": "SCANNER LE BADGE",
     "welcome": "BIENVENUE",

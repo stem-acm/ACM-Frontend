@@ -54,7 +54,7 @@
         ‹
       </button>
       <button
-        *ngFor="let page of pages; let index = index"
+        *ngFor="let page of pages; let index = index; trackBy: trackPage"
         type="button"
         class="carousel-dot"
         [class.active]="index === pageIndex"
@@ -76,7 +76,7 @@
     <!-- 10 activities or fewer on the server: the grid of before, with no carousel. -->
     <div *ngIf="!loading && !carousel" class="activities-grid" data-testid="activity-grid">
       <ng-container
-        *ngFor="let activity of activities"
+        *ngFor="let activity of pages[0] ?? []"
         [ngTemplateOutlet]="tile"
         [ngTemplateOutletContext]="{ $implicit: activity }"
       />
@@ -93,8 +93,12 @@
       data-testid="activity-carousel"
       (scroll)="onCarouselScroll()"
     >
-      <div *ngFor="let page of pages" class="activity-page">
-        <div class="activities-grid">
+      <div *ngFor="let page of pages; trackBy: trackPage" class="activity-page">
+        <!-- The server did not give this page yet. -->
+        <p *ngIf="!page" class="activity-page-loading" role="status">
+          {{ 'ux.loading' | translate }}
+        </p>
+        <div *ngIf="page" class="activities-grid">
           <ng-container
             *ngFor="let activity of page"
             [ngTemplateOutlet]="tile"

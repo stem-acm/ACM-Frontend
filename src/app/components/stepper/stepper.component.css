@@ -155,6 +155,15 @@
   scroll-snap-stop: always;
 }
 
+.activity-page-loading {
+  min-height: 240px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #173f87;
+  font-weight: 700;
+}
+
 .carousel-nav {
   display: flex;
   justify-content: center;

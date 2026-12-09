@@ -24,6 +24,16 @@ export class ActivityService {
     );
   }
 
+  /**
+   * A page of the list of the check-in page: only the activities of today, in the order of
+   * the check-in page. The server filters and sorts them (stem-acm/ACM-Backend#93).
+   */
+  getTodayActivities(offset: number, limit: number) {
+    return this.http.get<HttpResult<Activity[]>>(
+      `${this.URL}/activities?today=true&offset=${offset}&limit=${limit}`,
+    );
+  }
+
   getActivityById(id: number) {
     return this.http.get<HttpResult<Activity>>(`${this.URL}/activities/${id}`);
   }

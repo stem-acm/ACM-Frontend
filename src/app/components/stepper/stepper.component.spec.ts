@@ -1,16 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import {
-  ACTIVITIES_PER_PAGE,
-  ACTIVITY_LIMIT,
-  sortActivities,
-  StepperComponent,
-} from './stepper.component';
+import { ACTIVITIES_PER_PAGE, StepperComponent } from './stepper.component';
 import { unitTestProviders } from '@/testing/unit-test-providers';
 import { Activity } from '@/app/interfaces/activity';
 import { CheckinService } from '@/app/services/checkin.service';
 import { ActivityService } from '@/app/services/activity.service';
-import { NEVER, of } from 'rxjs';
+import { SseService } from '@/app/services/sse.service';
+import { NEVER, of, Subject } from 'rxjs';
 
 describe('Stepper', () => {
   let component: StepperComponent;
@@ -46,172 +42,126 @@ describe('Stepper', () => {
     expect(component.currentStep).toBe(2);
   });
 
-  describe('activities of the day (#146)', () => {
-    const periodic = (id: number, dayOfWeek: string) =>
-      ({ id, name: `A${id}`, isPeriodic: true, dayOfWeek }) as unknown as Activity;
-    const dated = (id: number, startDate: string, endDate: string) =>
-      ({ id, name: `D${id}`, isPeriodic: false, startDate, endDate }) as unknown as Activity;
-    // Wednesday 2026-11-18 21:37 in Mahajanga is Thursday 2026-11-19 08:37 in Kiritimati.
-    const now = new Date('2026-11-18T18:37:00Z');
-    const list = [
-      periodic(1, 'wednesday'),
-      periodic(2, 'thursday'),
-      dated(3, '2026-11-18', '2026-11-18'),
-      dated(4, '2026-11-19', '2026-11-20'),
-    ];
-
-    it('uses the day and the date in the time zone of the app', () => {
-      fixture.componentRef.setInput('timeZone', 'Pacific/Kiritimati');
-      expect(component.filterActivitiesByCurrentDay(list, now).map(a => a.id)).toEqual([2, 4]);
-      fixture.componentRef.setInput('timeZone', 'Indian/Antananarivo');
-      expect(component.filterActivitiesByCurrentDay(list, now).map(a => a.id)).toEqual([1, 3]);
-    });
-
-    it('chooses the activities again when the time zone changes', () => {
-      fixture.componentRef.setInput('timeZone', 'Indian/Antananarivo');
-      fixture.detectChanges();
-      const spy = spyOn(component, 'getActivities');
-      fixture.componentRef.setInput('timeZone', 'Pacific/Kiritimati');
-      fixture.detectChanges();
-      expect(spy).toHaveBeenCalled();
-    });
+  it('gets the activities again when the time zone changes (#146)', () => {
+    fixture.componentRef.setInput('timeZone', 'Indian/Antananarivo');
+    fixture.detectChanges();
+    const spy = spyOn(component, 'getActivities');
+    fixture.componentRef.setInput('timeZone', 'Pacific/Kiritimati');
+    fixture.detectChanges();
+    expect(spy).toHaveBeenCalled();
   });
-  describe('order and pages of the activities (#207)', () => {
-    const now = new Date('2026-12-09T09:00:00Z');
-    const daysAgo = (days: number) =>
-      new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString() as unknown as Date;
-    const everyday = (id: number, days: number, checkinCount?: number) =>
-      ({
-        id,
-        name: `E${id}`,
-        isPeriodic: true,
-        dayOfWeek: 'everyday',
-        createdAt: daysAgo(days),
-        checkinCount,
-      }) as unknown as Activity;
-    const todayOnly = (id: number, days: number) =>
-      ({
-        id,
-        name: `T${id}`,
-        isPeriodic: true,
-        dayOfWeek: 'wednesday',
-        createdAt: daysAgo(days),
-      }) as unknown as Activity;
-    const response = (data: Activity[], total = data.length) =>
-      of({
-        success: true,
-        message: '',
-        data,
-        pagination: { offset: 0, limit: 50, total, hasMore: false },
-      });
 
-    it('puts the activities of today only first, newest first', () => {
-      const list = [everyday(1, 0, 100), todayOnly(2, 20), everyday(3, 1, 100), todayOnly(4, 2)];
-      expect(sortActivities(list, now).map(a => a.id)).toEqual([4, 2, 1, 3]);
-      expect(list.map(a => a.id)).toEqual([1, 2, 3, 4]);
-    });
-
-    it('sorts the activities of every day by a weighted score of freshness and check-ins', () => {
-      const list = [
-        everyday(1, 60, 100), // 0.5 * 0 + 0.5 * 1 = 0.5
-        everyday(2, 0, 0), // 0.5 * 1 + 0.5 * 0 = 0.5, newer than 1
-        everyday(3, 15, 80), // 0.5 * 0.5 + 0.5 * 0.8 = 0.65
-        everyday(4, 60, 20), // 0.5 * 0 + 0.5 * 0.2 = 0.1
-        everyday(5, 27), // 0.5 * 0.1 + 0 = 0.05
-        everyday(6, 3, 10), // 0.5 * 0.9 + 0.5 * 0.1 = 0.5, between 2 and 1 in age
-      ];
-      expect(sortActivities(list, now).map(a => a.id)).toEqual([3, 2, 6, 1, 4, 5]);
-    });
-
-    it('uses freshness alone when no activity has a check-in', () => {
-      const list = [everyday(1, 20), everyday(2, 5), everyday(3, 90), everyday(4, 40)];
-      // 3 and 4 have no freshness left: the newer one comes first.
-      expect(sortActivities(list, now).map(a => a.id)).toEqual([2, 1, 4, 3]);
-    });
-
-    it('gets 50 activities and shows them in pages of 10', () => {
-      const data = Array.from({ length: 23 }, (_, index) => everyday(index + 1, index, 0));
-      const spy = spyOn(TestBed.inject(ActivityService), 'getAllActivity').and.returnValue(
-        response(data),
+  describe('pages of activities from the server (#207)', () => {
+    const activity = (id: number) =>
+      ({ id, name: `A${id}`, isPeriodic: true, dayOfWeek: 'everyday' }) as unknown as Activity;
+    /** A server with `total` activities of today, A1 to A<total>, in its own order. */
+    function serve(total: number) {
+      const all = Array.from({ length: total }, (_, index) => activity(index + 1));
+      return spyOn(TestBed.inject(ActivityService), 'getTodayActivities').and.callFake(
+        (offset: number, limit: number) =>
+          of({
+            success: true,
+            message: '',
+            data: all.slice(offset, offset + limit),
+            pagination: { offset, limit, total, hasMore: offset + limit < total },
+          }),
       );
+    }
+    const element = () => fixture.nativeElement as HTMLElement;
+    const tiles = (parent: Element) =>
+      Array.from(parent.querySelectorAll('.activity-tile-name-text')).map(tile =>
+        tile.textContent?.trim(),
+      );
+
+    it('requests 10 activities of today, and shows the grid of before for 10 or fewer', () => {
+      const spy = serve(10);
       component.getActivities();
       fixture.detectChanges();
 
-      expect(spy).toHaveBeenCalledWith(0, ACTIVITY_LIMIT);
-      expect(ACTIVITY_LIMIT).toBe(50);
       expect(ACTIVITIES_PER_PAGE).toBe(10);
-      expect(component.pages.map(page => page.length)).toEqual([10, 10, 3]);
-      const pages: HTMLElement[] = Array.from(
-        fixture.nativeElement.querySelectorAll('.activity-page'),
-      );
-      expect(pages.map(page => page.querySelectorAll('.activity-tile').length)).toEqual([
-        10, 10, 3,
-      ]);
-      expect(pages[0].querySelector('.activity-tile-name-text')?.textContent?.trim()).toBe('E1');
-      expect(fixture.nativeElement.querySelectorAll('.carousel-dot').length).toBe(3);
-    });
-
-    it('shows the grid of before, with no carousel, when the server has 10 activities', () => {
-      spyOn(TestBed.inject(ActivityService), 'getAllActivity').and.returnValue(
-        response(Array.from({ length: 10 }, (_, index) => everyday(index + 1, index, 0))),
-      );
-      component.getActivities();
-      fixture.detectChanges();
-      const element: HTMLElement = fixture.nativeElement;
+      expect(spy.calls.allArgs()).toEqual([[0, 10]]);
       expect(component.carousel).toBeFalse();
-      expect(element.querySelector('[data-testid="activity-carousel"]')).toBeNull();
-      expect(element.querySelector('[data-testid="carousel-nav"]')).toBeNull();
-      expect(
-        element.querySelectorAll('[data-testid="activity-grid"] > .activity-tile').length,
-      ).toBe(10);
+      expect(element().querySelector('[data-testid="activity-carousel"]')).toBeNull();
+      expect(element().querySelector('[data-testid="carousel-nav"]')).toBeNull();
+      const grid = element().querySelector('[data-testid="activity-grid"]')!;
+      expect(tiles(grid)).toEqual(Array.from({ length: 10 }, (_, index) => `A${index + 1}`));
     });
 
-    it('shows the carousel when the total of the server is more than 10', () => {
-      // 11 activities on the server, 9 of them for today: one page, so no page control.
-      spyOn(TestBed.inject(ActivityService), 'getAllActivity').and.returnValue(
-        response(
-          Array.from({ length: 9 }, (_, index) => everyday(index + 1, index, 0)),
-          11,
-        ),
+    it('keeps the order of the server', () => {
+      spyOn(TestBed.inject(ActivityService), 'getTodayActivities').and.returnValue(
+        of({ success: true, message: '', data: [activity(3), activity(1), activity(2)] }),
       );
       component.getActivities();
       fixture.detectChanges();
-      const element: HTMLElement = fixture.nativeElement;
+      expect(tiles(element())).toEqual(['A3', 'A1', 'A2']);
+    });
+
+    it('shows a carousel when the server has more than 10, and requests the next page', () => {
+      const spy = serve(23);
+      component.getActivities();
+      fixture.detectChanges();
+
       expect(component.carousel).toBeTrue();
-      expect(element.querySelector('[data-testid="activity-grid"]')).toBeNull();
-      expect(element.querySelectorAll('.activity-page').length).toBe(1);
-      expect(element.querySelector('[data-testid="carousel-nav"]')).toBeNull();
+      expect(element().querySelector('[data-testid="activity-grid"]')).toBeNull();
+      // The first page, and the second one so that a swipe finds it ready. Not the third.
+      expect(spy.calls.allArgs()).toEqual([
+        [0, 10],
+        [10, 10],
+      ]);
+      const pages = Array.from(element().querySelectorAll('.activity-page'));
+      expect(pages.length).toBe(3);
+      expect(tiles(pages[0]).length).toBe(10);
+      expect(tiles(pages[1])[0]).toBe('A11');
+      expect(tiles(pages[2])).toEqual([]);
+      expect(pages[2].querySelector('.activity-page-loading')).not.toBeNull();
+      expect(element().querySelectorAll('.carousel-dot').length).toBe(3);
     });
 
-    it('moves to a page with the arrows and the dots, and not past the ends', () => {
-      spyOn(TestBed.inject(ActivityService), 'getAllActivity').and.returnValue(
-        response(Array.from({ length: 23 }, (_, index) => everyday(index + 1, index, 0))),
-      );
+    it('requests a page when the arrows or the dots show it, and each page only once', () => {
+      const spy = serve(23);
       component.getActivities();
       fixture.detectChanges();
-      const carousel: HTMLElement = fixture.nativeElement.querySelector('.activity-carousel');
+      const carousel = element().querySelector('.activity-carousel') as HTMLElement;
       const scrollTo = spyOn(carousel, 'scrollTo');
-      const arrows: HTMLButtonElement[] = Array.from(
-        fixture.nativeElement.querySelectorAll('.carousel-arrow'),
-      );
-      const dots: HTMLButtonElement[] = Array.from(
-        fixture.nativeElement.querySelectorAll('.carousel-dot'),
-      );
+      const arrows = Array.from(
+        element().querySelectorAll('.carousel-arrow'),
+      ) as HTMLButtonElement[];
+      const dots = Array.from(element().querySelectorAll('.carousel-dot')) as HTMLButtonElement[];
 
       expect(arrows[0].disabled).toBeTrue();
       arrows[1].click();
       fixture.detectChanges();
       expect(component.pageIndex).toBe(1);
       expect(dots[1].classList).toContain('active');
+      expect(spy.calls.mostRecent().args).toEqual([20, 10]);
+      expect(tiles(element().querySelectorAll('.activity-page')[2])).toEqual(['A21', 'A22', 'A23']);
 
       dots[2].click();
+      dots[0].click();
       fixture.detectChanges();
-      expect(component.pageIndex).toBe(2);
-      expect(arrows[1].disabled).toBeTrue();
-      expect(scrollTo).toHaveBeenCalledTimes(2);
+      expect(component.pageIndex).toBe(0);
+      expect(scrollTo).toHaveBeenCalledTimes(3);
+      expect(spy).toHaveBeenCalledTimes(3);
 
       component.goToPage(3);
-      expect(component.pageIndex).toBe(2);
+      expect(component.pageIndex).toBe(0);
+    });
+
+    it('asks the server for the list again when a new activity arrives', () => {
+      const events = new Subject<Activity>();
+      spyOn(TestBed.inject(SseService), 'connectToActivities').and.returnValue(events);
+      const spy = serve(10);
+      component.subscribeToRealTimeActivities();
+      component.getActivities();
+      fixture.detectChanges();
+      spy.calls.reset();
+
+      events.next(activity(1));
+      expect(spy).not.toHaveBeenCalled();
+
+      events.next(activity(99));
+      expect(spy.calls.allArgs()).toEqual([[0, 10]]);
+      expect(component.loading).toBeFalse();
     });
 
     it('starts on the first page again after a check-in', () => {

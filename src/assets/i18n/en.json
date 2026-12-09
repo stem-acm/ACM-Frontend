@@ -376,13 +376,16 @@
     "dismiss": "Dismiss message",
     "loanList": "Recorded loans",
     "loadingLoans": "Loading book loans…",
-    "loanCount": "{{count}} loan(s)",
     "emptyTitle": "No book loans yet.",
     "emptyDescription": "Loans added with the form will appear here.",
     "status": "Status",
     "actions": "Actions",
     "markReturned": "Mark as returned",
-    "statuses": { "borrowed": "On loan", "overdue": "Overdue", "returned": "Returned" },
+    "statuses": {
+      "borrowed": "On loan",
+      "overdue": "Overdue",
+      "returned": "Returned"
+    },
     "statusFilter": "Filter loans by status",
     "filters": {
       "all": "All statuses",
@@ -523,6 +526,7 @@
       "occupation": "Occupation",
       "placeOfWorkStudy": "Place of work/study",
       "memberFor": "Member for",
+      "lastVisit": "Last visit",
       "action": "Action",
       "description": "Description",
       "periodicity": "Periodicity",
@@ -670,5 +674,102 @@
     "print": "Print on paper",
     "preview": "Live preview",
     "paper": "Landscape A4"
+  },
+  "memberList": {
+    "tabsLabel": "Member work queues",
+    "tabs": {
+      "all": "All members",
+      "print": "Cards to print",
+      "complete": "To complete"
+    },
+    "searchPlaceholder": "Name, registration number or phone",
+    "filters": "Filters",
+    "clearAll": "Clear all",
+    "show": {
+      "one": "Show {{count}} member",
+      "other": "Show {{count}} members"
+    },
+    "groups": {
+      "occupations": "Occupation",
+      "studyPlaces": "Place of work / study",
+      "joined": "Joined",
+      "lastVisit": "Last visit"
+    },
+    "occupations": {
+      "student": "Student",
+      "unemployed": "Unemployed",
+      "employee": "Employee",
+      "entrepreneur": "Entrepreneur"
+    },
+    "joined": {
+      "month": "This month",
+      "3m": "Last 3 months",
+      "year": "This year",
+      "old": "Over a year ago"
+    },
+    "lastVisit": {
+      "30d": "Last 30 days",
+      "inactive90": "Not for 90+ days",
+      "never": "Never came"
+    },
+    "chips": {
+      "joined": "Joined {{value}}",
+      "lastVisit": "Visit: {{value}}"
+    },
+    "sort": {
+      "label": "Sort",
+      "newest": "Newest registration",
+      "name": "Name A to Z",
+      "member": "Longest membership",
+      "visit": "Most recent visit",
+      "reversed": "{{label}} (reversed)"
+    },
+    "hint": {
+      "print": {
+        "one": "{{count}} member has a complete profile and no printed card.",
+        "other": "{{count}} members have a complete profile and no printed card."
+      },
+      "complete": "These members miss a field of the card. Their card cannot be printed until the profile is complete."
+    },
+    "emptyPrint": "Every complete profile has a printed card.",
+    "visit": {
+      "never": "Never",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "days": "{{count}} days ago",
+      "months": {
+        "one": "{{count}} month ago",
+        "other": "{{count}} months ago"
+      }
+    },
+    "missing": {
+      "label": "Missing: {{field}}",
+      "photo": "photo",
+      "title": "title",
+      "firstName": "first name",
+      "lastName": "last name",
+      "joinDate": "join date",
+      "phoneNumber": "phone number",
+      "birthDate": "birth date",
+      "birthPlace": "birth place",
+      "address": "address"
+    },
+    "completeProfile": "Complete profile",
+    "selection": {
+      "label": "Selection",
+      "selected": {
+        "one": "{{count}} selected",
+        "other": "{{count}} selected"
+      },
+      "skipped": {
+        "one": "{{count}} incomplete, skipped for printing",
+        "other": "{{count}} incomplete, skipped for printing"
+      },
+      "print": {
+        "one": "Print {{count}} card",
+        "other": "Print {{count}} cards"
+      },
+      "clear": "Clear"
+    }
   }
 }

@@ -122,6 +122,10 @@ export class BooksComponent implements OnInit {
     this.loadLoans();
   }
 
+  get hasActiveFilters(): boolean {
+    return this.searchWord !== '' || this.selectedStatus !== 'all';
+  }
+
   clearFilters(): void {
     const hadSearch = this.searchWord !== '';
     this.selectedStatus = 'all';

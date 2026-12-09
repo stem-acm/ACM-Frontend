@@ -88,7 +88,13 @@ async function loadedCheckins(api: ApiHelper): Promise<Checkin[]> {
 }
 
 function resultCount(page: Page, count: number) {
-  return page.getByRole('status').filter({ hasText: new RegExp(`^\\s*${count} results?\\s*$`) });
+  return page.getByRole('status').getByText(count === 1 ? '1 result' : `${count} results`, {
+    exact: true,
+  });
+}
+
+function clearFiltersButton(page: Page) {
+  return page.locator('.acm-filter-summary').getByRole('button', { name: 'Clear filters' });
 }
 
 interface Scene {
@@ -274,7 +280,7 @@ test.describe('F8 Check-in history', () => {
       await page.getByLabel('End date').fill('1999-01-06');
       await expect(page.getByText('No results match your search or filters.')).toBeVisible();
 
-      await page.getByRole('button', { name: 'Clear filters' }).click();
+      await clearFiltersButton(page).click();
 
       await expect(showing(page, 1, PAGE_SIZE, total)).toBeVisible();
       await expect(bodyRows(page)).toHaveCount(PAGE_SIZE);
@@ -356,7 +362,7 @@ test.describe('F8 Check-in history', () => {
       await expect(
         page.getByText('No results match your search or filters.', { exact: true }),
       ).toBeVisible();
-      await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+      await clearFiltersButton(page).click();
       await expect(page.getByLabel('Filter by activity').locator('option:checked')).toHaveText(
         'All activities',
       );
@@ -417,12 +423,10 @@ test.describe('F8 Check-in history', () => {
       await expect(page.locator('.acm-mobile-record')).toHaveCount(1);
       await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('fr');
       await expect(page.getByLabel('Filtrer par activité')).toBeVisible();
-      await expect(
-        page.getByRole('status').filter({ hasText: /^\s*1 résultat\s*$/ }),
-      ).toBeVisible();
+      await expect(page.getByRole('status').getByText('1 résultat', { exact: true })).toBeVisible();
       await page.getByRole('combobox', { name: /Language|Langue/, exact: true }).selectOption('mg');
       await expect(page.getByLabel('Sivano araka ny hetsika')).toBeVisible();
-      await expect(page.getByRole('status').filter({ hasText: /^\s*Valiny 1\s*$/ })).toBeVisible();
+      await expect(page.getByRole('status').getByText('Valiny 1', { exact: true })).toBeVisible();
     } finally {
       await cleanup(api, scene);
     }

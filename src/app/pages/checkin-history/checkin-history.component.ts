@@ -99,6 +99,15 @@ export class CheckinHistoryComponent implements OnInit {
     });
   }
 
+  get hasActiveFilters(): boolean {
+    return !!(
+      this.searchWord ||
+      this.startDate ||
+      this.endDate ||
+      this.selectedActivityId !== null
+    );
+  }
+
   clearFilters() {
     this.selectedActivityId = null;
     this.searchWord = '';

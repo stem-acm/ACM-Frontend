@@ -16,6 +16,8 @@ export interface Member {
   profileImage?: string;
   /** When the member card was last printed; null or absent: not printed. */
   cardPrintedAt?: string | null;
+  /** Latest check-in of the member, from the members list; null: never came. */
+  lastVisit?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
 }

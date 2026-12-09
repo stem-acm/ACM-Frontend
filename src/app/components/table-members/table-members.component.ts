@@ -18,6 +18,15 @@ import { AuthService } from '@/app/services/auth.service';
 import { MemberPhotoPipe } from '@/app/pipes/member-photo.pipe';
 import { MemberNamePipe, memberFullName } from '@/app/pipes/member-name.pipe';
 import { CardPrintedSignComponent } from '@/app/components/card-printed-sign/card-printed-sign.component';
+import {
+  CardField,
+  daysSince,
+  INACTIVE_AFTER_DAYS,
+  missingCardFields,
+} from '@/app/utils/member-card.util';
+
+/** The columns of the members table that sort the list. */
+export type MemberSortColumn = 'name' | 'member' | 'visit';
 
 @Component({
   selector: 'app-table-members',
@@ -39,8 +48,15 @@ import { CardPrintedSignComponent } from '@/app/components/card-printed-sign/car
   styleUrl: './table-members.component.css',
 })
 export class TableMembersComponent {
-  @Input() sortDirection: SortDirection = 'none';
-  @Output() sortChange = new EventEmitter<void>();
+  /** `aria-sort` of each sortable column. */
+  @Input() sortDirections: Record<MemberSortColumn, SortDirection> = {
+    name: 'none',
+    member: 'none',
+    visit: 'none',
+  };
+  @Output() sortChange = new EventEmitter<MemberSortColumn>();
+  /** To complete tab: shows the missing card fields and the "Complete profile" action. */
+  @Input() showMissing = false;
   public auth = inject(AuthService);
   private URL: string = environment.FILE_URL;
   public userImg = `${this.URL}/user.png`;
@@ -129,6 +145,29 @@ export class TableMembersComponent {
     if (days > 0)
       return `${days} day${days > 1 ? 's' : ''} ${hours > 0 ? hours + ' hour' + (hours > 1 ? 's' : '') : ''}`;
     return `${hours} hour${hours > 1 ? 's' : ''}`;
+  }
+
+  /** The empty card fields of a member, for the "Missing" pills. */
+  missingFields(member: Member): CardField[] {
+    return missingCardFields(member);
+  }
+
+  /** Relative date of the last visit: today, yesterday, N days ago, N months ago. */
+  lastVisitText(lastVisit: string): string {
+    const days = Math.max(0, daysSince(lastVisit));
+    if (days === 0) return this.translateService.instant('memberList.visit.today');
+    if (days === 1) return this.translateService.instant('memberList.visit.yesterday');
+    if (days < 30) return this.translateService.instant('memberList.visit.days', { count: days });
+    const months = Math.floor(days / 30);
+    return this.translateService.instant(
+      `memberList.visit.months.${months === 1 ? 'one' : 'other'}`,
+      { count: months },
+    );
+  }
+
+  /** A visit older than 90 days shows as a warning. */
+  isInactive(lastVisit: string): boolean {
+    return daysSince(lastVisit) > INACTIVE_AFTER_DAYS;
   }
 
   onDeleteClick(member: Member) {

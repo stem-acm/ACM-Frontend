@@ -376,13 +376,16 @@
     "dismiss": "Hidio ny hafatra",
     "loanList": "Fampindramana voarakitra",
     "loadingLoans": "Ampidirina ny fampindramam-boky…",
-    "loanCount": "Fampindramana {{count}}",
     "emptyTitle": "Tsy mbola misy findramam-boky.",
     "emptyDescription": "Hiseho eto ny fampindramana ampidirina amin'ny taratasy.",
     "status": "Toetra",
     "actions": "Asa",
     "markReturned": "Mariho fa naverina",
-    "statuses": { "borrowed": "Mbola indramina", "overdue": "Tara", "returned": "Naverina" },
+    "statuses": {
+      "borrowed": "Mbola indramina",
+      "overdue": "Tara",
+      "returned": "Naverina"
+    },
     "statusFilter": "Sivano araka ny toetra",
     "filters": {
       "all": "Toetra rehetra",
@@ -523,6 +526,7 @@
       "occupation": "Asa",
       "placeOfWorkStudy": "Toerana iasana/fianarana",
       "memberFor": "Mpikambana hatramin'ny",
+      "lastVisit": "Fitsidihana farany",
       "action": "Asa",
       "description": "Famaritana",
       "periodicity": "Fiverimberenana",
@@ -670,5 +674,102 @@
     "print": "Ataovy printy amin'ny taratasy",
     "preview": "Topi-maso mivantana",
     "paper": "A4 mitsivalana"
+  },
+  "memberList": {
+    "tabsLabel": "Filaharan'asa momba ny mpikambana",
+    "tabs": {
+      "all": "Mpikambana rehetra",
+      "print": "Karatra hatao pirinty",
+      "complete": "Hofenoina"
+    },
+    "searchPlaceholder": "Anarana, laharana fisoratana anarana na finday",
+    "filters": "Sivana",
+    "clearAll": "Fafao daholo",
+    "show": {
+      "one": "Asehoy ny mpikambana {{count}}",
+      "other": "Asehoy ny mpikambana {{count}}"
+    },
+    "groups": {
+      "occupations": "Asa",
+      "studyPlaces": "Toerana iasana / fianarana",
+      "joined": "Nidirana",
+      "lastVisit": "Fitsidihana farany"
+    },
+    "occupations": {
+      "student": "Mpianatra",
+      "unemployed": "Tsy an'asa",
+      "employee": "Mpiasa",
+      "entrepreneur": "Mpandraharaha"
+    },
+    "joined": {
+      "month": "Ity volana ity",
+      "3m": "3 volana farany",
+      "year": "Ity taona ity",
+      "old": "Mihoatra ny herintaona"
+    },
+    "lastVisit": {
+      "30d": "30 andro farany",
+      "inactive90": "Tsy tonga 90 andro mahery",
+      "never": "Tsy mbola tonga"
+    },
+    "chips": {
+      "joined": "Nidirana: {{value}}",
+      "lastVisit": "Fitsidihana: {{value}}"
+    },
+    "sort": {
+      "label": "Alaharo",
+      "newest": "Vao nisoratra anarana indrindra",
+      "name": "Anarana A ka hatramin'ny Z",
+      "member": "Mpikambana ela indrindra",
+      "visit": "Fitsidihana vao haingana indrindra",
+      "reversed": "{{label}} (mivadika)"
+    },
+    "hint": {
+      "print": {
+        "one": "Mpikambana {{count}} no manana profil feno nefa tsy mbola vita pirinty ny karany.",
+        "other": "Mpikambana {{count}} no manana profil feno nefa tsy mbola vita pirinty ny karany."
+      },
+      "complete": "Tsy ampy saha iray amin'ny karatra ireto mpikambana ireto. Tsy azo atao pirinty ny karatr'izy ireo raha tsy feno ny profil."
+    },
+    "emptyPrint": "Efa vita pirinty ny karatry ny profil feno rehetra.",
+    "visit": {
+      "never": "Tsy mbola",
+      "today": "Androany",
+      "yesterday": "Omaly",
+      "days": "{{count}} andro lasa",
+      "months": {
+        "one": "{{count}} volana lasa",
+        "other": "{{count}} volana lasa"
+      }
+    },
+    "missing": {
+      "label": "Tsy ampy: {{field}}",
+      "photo": "sary",
+      "title": "fiantsoana",
+      "firstName": "anarana",
+      "lastName": "fanampin'anarana",
+      "joinDate": "daty nidirana",
+      "phoneNumber": "laharana finday",
+      "birthDate": "daty nahaterahana",
+      "birthPlace": "toerana nahaterahana",
+      "address": "adiresy"
+    },
+    "completeProfile": "Fenoy ny profil",
+    "selection": {
+      "label": "Safidy",
+      "selected": {
+        "one": "{{count}} voafidy",
+        "other": "{{count}} voafidy"
+      },
+      "skipped": {
+        "one": "{{count}} tsy feno, tsy hatao pirinty",
+        "other": "{{count}} tsy feno, tsy hatao pirinty"
+      },
+      "print": {
+        "one": "Printy karatra {{count}}",
+        "other": "Printy karatra {{count}}"
+      },
+      "clear": "Fafao"
+    }
   }
 }

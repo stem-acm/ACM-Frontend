@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '@/environments/environment';
 import { Member } from '@/app/interfaces/member';
@@ -116,6 +116,88 @@ describe('MemberService', () => {
     // The search is URL-encoded: "&" and "+" do not split or change the parameter.
     expect(request.request.urlWithParams).toContain('search=Ada%20%26%20Bob%2B1');
     request.flush({ success: true, data: [], pagination: { offset: 200, limit: 100, total: 0 } });
+  });
+
+  it('sends the tab and the new filters of a page request', () => {
+    service
+      .getMembersPage({
+        offset: 0,
+        limit: 100,
+        tab: 'print',
+        occupations: 'student,employee',
+        joined: '3m',
+        lastVisit: 'inactive90',
+        sortBy: 'lastVisit',
+        order: 'desc',
+      })
+      .subscribe();
+
+    const request = http.expectOne(r => r.url === `${environment.API_URL}/members`);
+    const params = request.request.params;
+    expect(params.get('tab')).toBe('print');
+    expect(params.get('occupations')).toBe('student,employee');
+    expect(params.get('joined')).toBe('3m');
+    expect(params.get('lastVisit')).toBe('inactive90');
+    expect(params.get('sortBy')).toBe('lastVisit');
+    request.flush({ success: true, data: [] });
+  });
+
+  it('requests the counts with the tab, the search and the filters, and no page or sort', () => {
+    let tabs = {};
+    service
+      .getMemberCounts({
+        tab: 'complete',
+        search: 'ada',
+        studyPlaces: 'ENI',
+        occupations: 'student',
+        joined: 'month',
+        lastVisit: 'never',
+      })
+      .subscribe(result => (tabs = result.data.tabs));
+
+    const request = http.expectOne(r => r.url === `${environment.API_URL}/members/counts`);
+    expect(request.request.method).toBe('GET');
+    const params = request.request.params;
+    expect(params.keys().sort()).toEqual([
+      'joined',
+      'lastVisit',
+      'occupations',
+      'search',
+      'studyPlaces',
+      'tab',
+    ]);
+    expect(params.get('tab')).toBe('complete');
+    expect(params.get('joined')).toBe('month');
+    request.flush({ success: true, data: { tabs: { all: 3, print: 1, complete: 2 } } });
+    expect(tabs).toEqual({ all: 3, print: 1, complete: 2 });
+
+    // The default tab and the empty filters are left out.
+    service
+      .getMemberCounts({ tab: 'all', search: '', occupations: '', joined: null, lastVisit: null })
+      .subscribe();
+    const empty = http.expectOne(r => r.url === `${environment.API_URL}/members/counts`);
+    expect(empty.request.params.keys()).toEqual([]);
+    empty.flush({ success: true, data: {} });
+  });
+
+  it('drops the cached list and the cached counts when cards are printed', () => {
+    const cache = TestBed.inject(HttpCacheService);
+    const listUrl = `${environment.API_URL}/members?offset=0&limit=100&tab=print`;
+    const countsUrl = `${environment.API_URL}/members/counts?tab=print`;
+    const otherUrl = `${environment.API_URL}/activities`;
+    for (const url of [listUrl, countsUrl, otherUrl]) {
+      cache.set(url, new HttpResponse({ body: {} }));
+    }
+
+    service.markCardsPrinted([12]).subscribe();
+    http
+      .expectOne(`${environment.API_URL}/members/card-prints`)
+      .flush({ success: true, data: { cardPrintedAt: '2026-12-01T10:00:00.000Z' } });
+
+    expect(cache.get(listUrl)).toBeNull();
+    expect(cache.get(countsUrl)).toBeNull();
+    expect(cache.get(otherUrl)).not.toBeNull();
+    cache.invalidate();
   });
 
   it('leaves out empty filters of a page request', () => {

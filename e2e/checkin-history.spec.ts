@@ -88,7 +88,13 @@ async function loadedCheckins(api: ApiHelper): Promise<Checkin[]> {
 }
 
 function resultCount(page: Page, count: number) {
-  return page.getByRole('status').filter({ hasText: new RegExp(`^\\s*${count} results?\\s*$`) });
+  return page.getByRole('status').getByText(count === 1 ? '1 result' : `${count} results`, {
+    exact: true,
+  });
+}
+
+function clearFiltersButton(page: Page) {
+  return page.locator('.acm-filter-summary').getByRole('button', { name: 'Clear filters' });
 }
 
 interface Scene {
@@ -274,7 +280,7 @@ test.describe('F8 Check-in history', () => {
       await page.getByLabel('End date').fill('1999-01-06');
       await expect(page.getByText('No results match your search or filters.')).toBeVisible();
 
-      await page.getByRole('button', { name: 'Clear filters' }).click();
+      await clearFiltersButton(page).click();
 
       await expect(showing(page, 1, PAGE_SIZE, total)).toBeVisible();
       await expect(bodyRows(page)).toHaveCount(PAGE_SIZE);
@@ -356,7 +362,7 @@ test.describe('F8 Check-in history', () => {
       await expect(
         page.getByText('No results match your search or filters.', { exact: true }),
       ).toBeVisible();
-      await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+      await clearFiltersButton(page).click();
       await expect(page.getByLabel('Filter by activity').locator('option:checked')).toHaveText(
         'All activities',
       );

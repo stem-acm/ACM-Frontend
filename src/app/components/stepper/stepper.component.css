@@ -110,23 +110,15 @@
 
 /*
  * Step 1 has two groups: the activities of today, then the activities of every day
- * (stem-acm/ACM-Frontend#207). Each group scrolls alone when its list is too long, so the
- * title of the step and the titles of the groups stay on the screen.
+ * (stem-acm/ACM-Frontend#207).
  */
 .activity-groups {
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: 900px;
+  max-width: 1200px;
   margin: 0 auto;
-  /*
-   * The groups end at the bottom of the screen. 420px is what the page has around them on
-   * an iPad: 318px above (the header, the step label, the title of the step) and 97px
-   * below (the padding of the panel and the margin of the page).
-   */
-  max-height: calc(100dvh - 420px);
-  min-height: 420px;
 }
 
 .activity-group {
@@ -135,11 +127,6 @@
   gap: 8px;
   min-height: 0;
   flex: 0 0 auto;
-}
-
-/* The activities of every day take the room that is left. */
-.activity-group--recurring {
-  flex: 1 1 auto;
 }
 
 .activity-group-title {
@@ -153,29 +140,54 @@
 
 /*
  * Every activity tile has the same width, whatever the length of its name
- * (stem-acm/ACM-Frontend#197). 4 tiles per row on an iPad in portrait and on larger
- * screens, where the 900px max-width caps the grid. Fewer on a phone.
+ * (stem-acm/ACM-Frontend#197). A tile is 150px wide or more: 4 tiles per row on an iPad
+ * in portrait, 6 in landscape. A wide screen gets more tiles per row, not larger tiles,
+ * so a landscape screen shows more activities in its small height.
  */
 .activities-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   align-content: start;
   gap: 14px;
   width: 100%;
   /* Room for the hover scale and for the Christmas star, which leave the tile. */
   padding: 14px 14px 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
-/* About 2 rows of tiles, then the group scrolls. */
-.activities-grid--today {
-  max-height: 440px;
-}
+/*
+ * A tall screen (an iPad in portrait): each group scrolls alone when its list is too
+ * long, so the title of the step and the titles of the groups stay on the screen. A
+ * short screen (landscape, a phone) has no room for that: there the page scrolls.
+ */
+@media (min-height: 900px) {
+  .activity-groups {
+    /*
+     * The groups end at the bottom of the screen. 420px is what the page has around
+     * them on an iPad: 318px above (the header, the step label, the title of the step)
+     * and 97px below (the padding of the panel and the margin of the page).
+     */
+    max-height: calc(100dvh - 420px);
+  }
 
-.activities-grid--recurring {
-  flex: 1 1 auto;
-  min-height: 0;
+  /* The activities of every day take the room that is left. */
+  .activity-group--recurring {
+    flex: 1 1 auto;
+  }
+
+  .activities-grid {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* About 2 rows of tiles, then the group scrolls. */
+  .activities-grid--today {
+    max-height: 440px;
+  }
+
+  .activities-grid--recurring {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 }
 
 .activity-tile-emoji {
@@ -589,9 +601,11 @@
     margin-top: 40px;
   }
 
-  /* Phones: 2 tiles per row. */
+  /* Phones: 2 tiles per row, with less room at the sides so the names have more. */
   .activities-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-left: 2px;
+    padding-right: 2px;
   }
 
   .step-circle {

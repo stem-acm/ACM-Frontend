@@ -8,7 +8,7 @@ const views = [
     name: 'members',
     url: '/members',
     endpoint: '/api/members',
-    columns: 5,
+    columns: 6,
     empty: 'No members yet.',
   },
   {

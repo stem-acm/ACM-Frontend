@@ -1,4 +1,4 @@
-<div class="acm-page">
+<div class="acm-page" [class.member-page--selection]="selectedCount > 0">
   <div class="flex flex-wrap justify-between items-center gap-3">
     <h1 class="text-xl font-bold text-primary my-4">{{ 'pages.listOfMembers' | translate }}</h1>
     <div class="flex flex-wrap justify-end gap-2">
@@ -25,81 +25,32 @@
           {{ 'buttons.newMember' | translate }}
         </button>
       }
-      @if (auth.can('members.cards') && countMembersChooseList(true) > 0) {
-        <button
-          z-button
-          zType="secondary"
-          type="button"
-          (click)="selectAll(false)"
-          class="acm-btn acm-btn--secondary text-gray-900 text-nowrap bg-gray-200 h-fit cursor-pointer hover:bg-gray-300 focus:ring-4 focus:outline-none focus:ring-gray-100 font-medium rounded-lg text-sm px-5 py-2 text-center flex items-center gap-2 transition duration-300 ease-in-out"
-        >
-          <svg
-            class="h-6"
-            viewBox="0 0 24 24"
-            version="1.1"
-            xmlns="http://www.w3.org/2000/svg"
-            xmlns:xlink="http://www.w3.org/1999/xlink"
-            fill="#000000"
-          >
-            <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
-            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
-            <g id="SVGRepo_iconCarrier">
-              <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
-              <title>ic_fluent_select_all_off_24_regular</title>
-              <desc>Created with Sketch.</desc>
-              <g
-                id="🔍-Product-Icons"
-                stroke="none"
-                stroke-width="1"
-                fill="none"
-                fill-rule="evenodd"
-              >
-                <g id="ic_fluent_select_all_off_24_regular" fill="#212121" fill-rule="nonzero">
-                  <path
-                    d="M20.4961766,5.62668182 C21.3720675,5.93447702 22,6.76890777 22,7.75 L22,17.75 C22,20.0972102 20.0972102,22 17.75,22 L7.75,22 C6.76890777,22 5.93447702,21.3720675 5.62668182,20.4961766 L7.72396188,20.4995565 L17.75,20.5 C19.2687831,20.5 20.5,19.2687831 20.5,17.75 L20.5,7.75 L20.4960194,7.69901943 L20.4961766,5.62668182 Z M17.246813,2 C18.4894537,2 19.496813,3.00735931 19.496813,4.25 L19.496813,17.246813 C19.496813,18.4894537 18.4894537,19.496813 17.246813,19.496813 L4.25,19.496813 C3.00735931,19.496813 2,18.4894537 2,17.246813 L2,4.25 C2,3.00735931 3.00735931,2 4.25,2 L17.246813,2 Z M17.246813,3.5 L4.25,3.5 C3.83578644,3.5 3.5,3.83578644 3.5,4.25 L3.5,17.246813 C3.5,17.6610266 3.83578644,17.996813 4.25,17.996813 L17.246813,17.996813 C17.6610266,17.996813 17.996813,17.6610266 17.996813,17.246813 L17.996813,4.25 C17.996813,3.83578644 17.6610266,3.5 17.246813,3.5 Z"
-                    id="🎨-Color"
-                  ></path>
-                </g>
-              </g>
-            </g>
-          </svg>
-          {{ 'cards.unselectAll' | translate }} ({{ countMembersChooseList(true) }})
-        </button>
-
-        <button
-          z-button
-          type="button"
-          (click)="printAllSelected()"
-          [zDisabled]="countMembersChooseList(true) === 0"
-          [disabled]="countMembersChooseList(true) === 0"
-          class="acm-btn acm-btn--primary text-white text-nowrap bg-primary h-fit cursor-pointer hover:bg-primary/90 focus:ring-4 focus:outline-none focus:ring-primary/20 font-medium rounded-lg text-sm px-5 py-2 text-center flex items-center gap-2 transition duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-primary"
-        >
-          <svg class="h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
-            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
-            <g id="SVGRepo_iconCarrier">
-              <path
-                d="M7 17H5C3.89543 17 3 16.1046 3 15V11C3 9.34315 4.34315 8 6 8H7M7 17V14H17V17M7 17V18C7 19.1046 7.89543 20 9 20H15C16.1046 20 17 19.1046 17 18V17M17 17H19C20.1046 17 21 16.1046 21 15V11C21 9.34315 19.6569 8 18 8H17M7 8V6C7 4.89543 7.89543 4 9 4H15C16.1046 4 17 4.89543 17 6V8M7 8H17M15 11H17"
-                stroke="#ffffff"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              ></path>
-            </g>
-          </svg>
-          {{ 'cards.printCards' | translate }} ({{ countMembersChooseList(true) }})
-        </button>
-      }
     </div>
   </div>
 
-  <div
-    class="flex items-center justify-between flex-column flex-wrap md:flex-row space-y-4 md:space-y-0 pb-4 bg-white dark:bg-gray-900"
-  >
+  <div class="member-tabs" role="tablist" [attr.aria-label]="'memberList.tabsLabel' | translate">
+    @for (item of tabs; track item) {
+      <button
+        type="button"
+        role="tab"
+        class="member-tab"
+        [attr.aria-selected]="tab === item"
+        [attr.data-tab]="item"
+        (click)="selectTab(item)"
+      >
+        {{ 'memberList.tabs.' + item | translate }}
+        @if (counts) {
+          <span class="member-tab-count">{{ counts.tabs[item] }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  <div class="member-tools">
     <label for="table-search-users" class="sr-only">{{
       'placeholders.searchMembers' | translate
     }}</label>
-    <div class="relative">
+    <div class="relative member-search">
       <div
         class="absolute inset-y-0 rtl:inset-r-0 start-0 flex items-center ps-3 pointer-events-none"
       >
@@ -125,96 +76,250 @@
         [(ngModel)]="searchWord"
         (input)="search(searchWord)"
         id="table-search-users"
-        class="block p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg w-80 bg-gray-50 focus:ring-4 focus:outline-none focus:ring-primary/20 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white"
-        [placeholder]="'placeholders.searchMembers' | translate"
+        class="block p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg w-full bg-gray-50 focus:ring-4 focus:outline-none focus:ring-primary/20 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white"
+        [placeholder]="'memberList.searchPlaceholder' | translate"
       />
     </div>
 
-    <div class="relative">
+    <div class="member-pop">
       <button
         z-button
         zType="outline"
         type="button"
-        (click)="studyPlacesDropdownOpen = !studyPlacesDropdownOpen"
-        class="acm-btn acm-btn--outline flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-900 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600"
+        class="acm-btn acm-btn--outline"
+        data-testid="member-filters-button"
+        [attr.aria-expanded]="openPanel === 'filters'"
+        (click)="togglePanel('filters', $event)"
       >
-        {{ 'forms.placeOfWorkStudy' | translate }}
-        @if (selectedStudyPlaces.length > 0) {
-          <span
-            class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-primary rounded-full"
-          >
-            {{ selectedStudyPlaces.length }}
-          </span>
-        }
         <svg
-          class="w-3 h-3"
-          aria-hidden="true"
-          xmlns="http://www.w3.org/2000/svg"
+          class="w-4 h-4"
+          viewBox="0 0 24 24"
           fill="none"
-          viewBox="0 0 10 6"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
         >
-          <path
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="m1 1 4 4 4-4"
-          />
+          <path d="M3 5h18M6 12h12M10 19h4" />
         </svg>
+        {{ 'memberList.filters' | translate }}
+        @if (activeFilterCount > 0) {
+          <span class="member-btn-count" data-testid="member-filters-count">{{
+            activeFilterCount
+          }}</span>
+        }
       </button>
-      @if (studyPlacesDropdownOpen) {
+      @if (openPanel === 'filters') {
+        <!-- A click in the panel must not close it. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
         <div
-          class="absolute right-0 z-50 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-lg dark:bg-gray-700 dark:border-gray-600"
+          class="member-sheet"
+          role="group"
+          data-testid="member-filters-panel"
+          [attr.aria-label]="'memberList.filters' | translate"
+          (click)="$event.stopPropagation()"
         >
-          <div class="p-2 border-b border-gray-200 dark:border-gray-600">
+          <div class="member-group" data-group="occupations">
+            <span class="member-group-title">{{
+              'memberList.groups.occupations' | translate
+            }}</span>
+            <div class="member-opts">
+              @for (occupation of occupationOptions; track occupation) {
+                <button
+                  type="button"
+                  class="member-opt"
+                  [attr.aria-pressed]="selectedOccupations.includes(occupation)"
+                  (click)="toggleOccupation(occupation)"
+                >
+                  {{ 'memberList.occupations.' + occupation | translate }}
+                  @if (counts) {
+                    <span class="member-opt-count">{{ counts.occupations[occupation] ?? 0 }}</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="member-group" data-group="studyPlaces">
+            <span class="member-group-title">{{
+              'memberList.groups.studyPlaces' | translate
+            }}</span>
             <input
               type="text"
               [(ngModel)]="studyPlacesSearch"
-              placeholder="{{ 'placeholders.searchStudyPlaces' | translate }}"
+              [placeholder]="'placeholders.searchStudyPlaces' | translate"
+              [attr.aria-label]="'placeholders.searchStudyPlaces' | translate"
               class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-lg bg-gray-50 focus:ring-2 focus:outline-none focus:ring-primary/20 dark:bg-gray-600 dark:border-gray-500 dark:text-white dark:placeholder-gray-400"
             />
+            <div class="member-places">
+              @for (place of filteredStudyPlaces; track place) {
+                <label>
+                  <input
+                    type="checkbox"
+                    [checked]="isStudyPlaceSelected(place)"
+                    (change)="toggleStudyPlace(place)"
+                    class="w-4 h-4 shrink-0 accent-primary cursor-pointer"
+                  />
+                  <span class="uppercase">{{ place }}</span>
+                  @if (counts) {
+                    <span class="member-place-count" aria-hidden="true">{{
+                      counts.studyPlaces[place] ?? 0
+                    }}</span>
+                  }
+                </label>
+              }
+              @if (filteredStudyPlaces.length === 0) {
+                <p class="px-2 py-1.5 text-sm text-gray-500">
+                  {{ 'table.notAvailable' | translate }}
+                </p>
+              }
+            </div>
           </div>
-          <div class="max-h-48 overflow-y-auto">
-            @for (place of filteredStudyPlaces; track place) {
-              <label
-                class="flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600"
-              >
-                <input
-                  type="checkbox"
-                  [checked]="isStudyPlaceSelected(place)"
-                  (change)="toggleStudyPlace(place)"
-                  class="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary/30 dark:bg-gray-600 dark:border-gray-500"
-                />
-                <span class="text-sm text-gray-900 dark:text-white uppercase">{{ place }}</span>
-              </label>
-            }
-            @if (filteredStudyPlaces.length === 0) {
-              <p class="px-4 py-2 text-sm text-gray-500">{{ 'table.notAvailable' | translate }}</p>
-            }
+
+          <div class="member-group" data-group="joined">
+            <span class="member-group-title">{{ 'memberList.groups.joined' | translate }}</span>
+            <div class="member-opts">
+              @for (option of joinedOptions; track option) {
+                <button
+                  type="button"
+                  class="member-opt"
+                  [attr.aria-pressed]="joined === option"
+                  (click)="setJoined(option)"
+                >
+                  {{ 'memberList.joined.' + option | translate }}
+                  @if (counts) {
+                    <span class="member-opt-count">{{ counts.joined[option] }}</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="member-group" data-group="lastVisit">
+            <span class="member-group-title">{{ 'memberList.groups.lastVisit' | translate }}</span>
+            <div class="member-opts">
+              @for (option of lastVisitOptions; track option) {
+                <button
+                  type="button"
+                  class="member-opt"
+                  [attr.aria-pressed]="lastVisit === option"
+                  (click)="setLastVisit(option)"
+                >
+                  {{ 'memberList.lastVisit.' + option | translate }}
+                  @if (counts) {
+                    <span class="member-opt-count">{{ counts.lastVisit[option] }}</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="member-sheet-foot">
+            <button
+              z-button
+              zType="link"
+              type="button"
+              class="acm-btn acm-btn--link-danger"
+              (click)="clearPanelFilters()"
+            >
+              {{ 'memberList.clearAll' | translate }}
+            </button>
+            <button
+              z-button
+              type="button"
+              class="acm-btn acm-btn--primary"
+              data-testid="member-filters-show"
+              (click)="closePanels()"
+            >
+              {{
+                (totalMembers === 1 ? 'memberList.show.one' : 'memberList.show.other')
+                  | translate: { count: totalMembers }
+              }}
+            </button>
           </div>
         </div>
       }
     </div>
+
+    <div class="member-pop">
+      <button
+        z-button
+        zType="outline"
+        type="button"
+        class="acm-btn acm-btn--outline"
+        data-testid="member-sort-button"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="openPanel === 'sort'"
+        (click)="togglePanel('sort', $event)"
+      >
+        <svg
+          class="w-4 h-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
+        </svg>
+        <span class="sr-only">{{ 'memberList.sort.label' | translate }}:</span>
+        @if (sortReversed) {
+          {{
+            'memberList.sort.reversed'
+              | translate: { label: ('memberList.sort.' + sortChoice | translate) }
+          }}
+        } @else {
+          {{ 'memberList.sort.' + sortChoice | translate }}
+        }
+      </button>
+      @if (openPanel === 'sort') {
+        <div
+          class="member-sheet member-sheet--small"
+          role="menu"
+          [attr.aria-label]="'memberList.sort.label' | translate"
+        >
+          @for (choice of sortChoices; track choice) {
+            <button
+              type="button"
+              class="member-sortopt"
+              role="menuitemradio"
+              [attr.aria-checked]="choice === sortChoice"
+              (click)="$event.stopPropagation(); selectSort(choice)"
+            >
+              {{ 'memberList.sort.' + choice | translate }}
+              @if (choice === sortChoice) {
+                <span aria-hidden="true">✓</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
   </div>
+
   <div class="acm-filter-summary" role="status">
     @if (!isLoading && !loadError) {
       <span>{{
         (totalMembers === 1 ? 'ux.oneResult' : 'ux.results') | translate: { count: totalMembers }
       }}</span>
     }
-    @for (place of selectedStudyPlaces; track place) {
+    @for (chip of filterChips; track $index) {
       <button
         z-button
         zType="secondary"
         type="button"
         class="acm-btn acm-btn--secondary acm-btn--sm"
-        (click)="toggleStudyPlace(place)"
-        [attr.aria-label]="('ux.removeFilter' | translate) + ': ' + place"
+        data-testid="member-filter-chip"
+        (click)="chip.remove()"
+        [attr.aria-label]="
+          ('ux.removeFilter' | translate) +
+          ': ' +
+          (chip.text ?? (chip.key | translate: chip.params))
+        "
       >
-        {{ place }} <span aria-hidden="true">×</span>
+        {{ chip.text ?? (chip.key | translate: chip.params) }} <span aria-hidden="true">×</span>
       </button>
     }
-    @if (selectedStudyPlaces.length || searchWord) {
+    @if (hasSearchOrFilters) {
       <button
         z-button
         zType="link"
@@ -226,6 +331,20 @@
       </button>
     }
   </div>
+
+  @if (tab === 'print' && !isLoading && !loadError) {
+    <div class="member-hint" data-testid="member-hint">
+      <span>{{
+        (totalMembers === 1 ? 'memberList.hint.print.one' : 'memberList.hint.print.other')
+          | translate: { count: totalMembers }
+      }}</span>
+    </div>
+  } @else if (tab === 'complete') {
+    <div class="member-hint" data-testid="member-hint">
+      <span>{{ 'memberList.hint.complete' | translate }}</span>
+    </div>
+  }
+
   <div class="relative max-h-[70vh] rounded-lg overflow-x-auto shadow-lg">
     @if (isLoading) {
       <app-table-loading
@@ -235,6 +354,7 @@
             'table.columns.occupation',
             'table.columns.placeOfWorkStudy',
             'table.columns.memberFor',
+            'table.columns.lastVisit',
             'table.columns.action',
           ],
           textLoading: 'loading.searchMembers',
@@ -248,10 +368,8 @@
         </button>
       </div>
     } @else if (totalMembers === 0) {
-      <app-table-empty
-        [message]="searchWord || selectedStudyPlaces.length ? 'ux.noMatches' : 'ux.noMembers'"
-      >
-        @if (searchWord || selectedStudyPlaces.length) {
+      <app-table-empty [message]="emptyMessage">
+        @if (hasSearchOrFilters) {
           <button
             z-button
             zType="outline"
@@ -265,8 +383,9 @@
       </app-table-empty>
     } @else {
       <app-table-members
-        [sortDirection]="tableSort.directionFor()"
-        (sortChange)="sortByName()"
+        [sortDirections]="sortDirections"
+        [showMissing]="tab === 'complete'"
+        (sortChange)="sortByColumn($event)"
         [data]="membersChooseList"
         (memberDeleted)="onMemberDeleted($event)"
         (memberSelectionChange)="onMemberSelectionChange($event)"
@@ -394,6 +513,58 @@
     }
   </div>
 </div>
+
+@if (auth.can('members.cards') && selectedCount > 0) {
+  <div
+    class="member-selbar"
+    role="region"
+    data-testid="member-selection-bar"
+    [attr.aria-label]="'memberList.selection.label' | translate"
+  >
+    <strong>{{
+      (selectedCount === 1
+        ? 'memberList.selection.selected.one'
+        : 'memberList.selection.selected.other'
+      ) | translate: { count: selectedCount }
+    }}</strong>
+    @if (skippedCount > 0) {
+      <span class="member-selbar-note" data-testid="member-selection-skipped">{{
+        (skippedCount === 1
+          ? 'memberList.selection.skipped.one'
+          : 'memberList.selection.skipped.other'
+        ) | translate: { count: skippedCount }
+      }}</span>
+    }
+    <button
+      z-button
+      type="button"
+      class="acm-btn acm-btn--secondary"
+      data-testid="member-selection-print"
+      [zDisabled]="printableMembers.length === 0"
+      [disabled]="printableMembers.length === 0"
+      (click)="printAllSelected()"
+    >
+      <svg class="h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M7 17H5C3.89543 17 3 16.1046 3 15V11C3 9.34315 4.34315 8 6 8H7M7 17V14H17V17M7 17V18C7 19.1046 7.89543 20 9 20H15C16.1046 20 17 19.1046 17 18V17M17 17H19C20.1046 17 21 16.1046 21 15V11C21 9.34315 19.6569 8 18 8H17M7 8V6C7 4.89543 7.89543 4 9 4H15C16.1046 4 17 4.89543 17 6V8M7 8H17M15 11H17"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      {{
+        (printableMembers.length === 1
+          ? 'memberList.selection.print.one'
+          : 'memberList.selection.print.other'
+        ) | translate: { count: printableMembers.length }
+      }}
+    </button>
+    <button type="button" class="member-selbar-clear" (click)="clearSelection()">
+      {{ 'memberList.selection.clear' | translate }}
+    </button>
+  </div>
+}
 
 @if (showAddForm && auth.can('members.create')) {
   <app-add-member

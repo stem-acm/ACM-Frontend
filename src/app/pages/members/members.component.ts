@@ -1,22 +1,72 @@
-import { TableSort } from '@/app/utils/table-sort';
+import { SortDirection } from '@/app/utils/table-sort';
 import { TableEmptyComponent } from '@/app/components/table-empty/table-empty.component';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap } from 'rxjs';
-import { TableMembersComponent } from '@/app/components/table-members/table-members.component';
-import { MemberPageQuery, MemberService } from '@/app/services/member.service';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  forkJoin,
+  of,
+  Subject,
+  switchMap,
+} from 'rxjs';
+import {
+  MemberSortColumn,
+  TableMembersComponent,
+} from '@/app/components/table-members/table-members.component';
+import {
+  MEMBER_JOINED,
+  MEMBER_LAST_VISIT,
+  MemberCounts,
+  MemberFilterQuery,
+  MemberJoined,
+  MemberLastVisit,
+  MemberPageQuery,
+  MemberService,
+  MemberSortKey,
+  MemberTab,
+} from '@/app/services/member.service';
 import { HttpResult } from '@/app/types/httpResult';
 import { Member } from '@/app/interfaces/member';
 import { AddMemberComponent } from '@/app/components/add-member/add-member.component';
 import { AppComponent } from '@/app/app.component';
 import { TableLoadingComponent } from '@/app/components/table-loading/table-loading.component';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MemberCardViewerComponent } from '@/app/components/member-card-viewer/member-card-viewer.component';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '@/app/services/auth.service';
+import { OccupationEnum } from '@/app/enums/occupation.enum';
+import { Occupation } from '@/app/types/occupation';
+import { isProfileComplete } from '@/app/utils/member-card.util';
+
+/** The choices of the sort menu. A header of the table selects the choice of its column. */
+export type MemberSortChoice = 'newest' | MemberSortColumn;
+
+/** The API sort of each choice. A reversed choice uses the other order. */
+const SORTS: Record<MemberSortChoice, { sortBy: MemberSortKey; order: 'asc' | 'desc' }> = {
+  newest: { sortBy: 'createdAt', order: 'desc' },
+  name: { sortBy: 'name', order: 'asc' },
+  member: { sortBy: 'joinDate', order: 'asc' },
+  visit: { sortBy: 'lastVisit', order: 'desc' },
+};
+
+interface PageLoad {
+  page: HttpResult<Member[]> | null;
+  counts: HttpResult<MemberCounts> | null;
+}
+
+interface FilterChip {
+  /** Translation key of the text, with its params. */
+  key: string;
+  params?: Record<string, string>;
+  /** Text shown as it is (a place name). */
+  text?: string;
+  remove: () => void;
+}
 
 @Component({
   selector: 'app-members',
@@ -37,13 +87,6 @@ import { AuthService } from '@/app/services/auth.service';
   styleUrl: './members.component.css',
 })
 export class MembersComponent implements OnInit {
-  sortByName(): void {
-    this.tableSort.toggle();
-    this.currentPage = 1;
-    this.getMemberList();
-  }
-
-  readonly tableSort = new TableSort();
   public auth = inject(AuthService);
   protected Math = Math;
   public showAddForm = false;
@@ -62,13 +105,30 @@ export class MembersComponent implements OnInit {
   public membersClicked!: Member[];
   public membersChooseList: { selected: boolean; member: Member }[] = [];
   private selectedMembers = new Map<number, Member>();
-  // public membersChooseListFilter: { selected: boolean; member: Member }[] = []; // Not needed as we use membersChooseList for the current page
   public showCard = false;
 
+  // Tabs: the work queues.
+  public tab: MemberTab = 'all';
+  public counts: MemberCounts | null = null;
+
+  // Filters.
+  readonly occupationOptions = Object.keys(OccupationEnum) as Occupation[];
+  readonly joinedOptions = MEMBER_JOINED;
+  readonly lastVisitOptions = MEMBER_LAST_VISIT;
+  public selectedOccupations: Occupation[] = [];
   public studyPlaces: string[] = [];
   public selectedStudyPlaces: string[] = [];
-  public studyPlacesDropdownOpen = false;
   public studyPlacesSearch = '';
+  public joined: MemberJoined | null = null;
+  public lastVisit: MemberLastVisit | null = null;
+
+  // Sort.
+  readonly sortChoices = Object.keys(SORTS) as MemberSortChoice[];
+  public sortChoice: MemberSortChoice = 'newest';
+  public sortReversed = false;
+
+  /** The open panel of the tools row. */
+  public openPanel: 'filters' | 'sort' | null = null;
 
   get filteredStudyPlaces(): string[] {
     if (!this.studyPlacesSearch) return this.studyPlaces;
@@ -78,15 +138,22 @@ export class MembersComponent implements OnInit {
 
   private memberService = inject(MemberService);
   private app = inject(AppComponent);
+  private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
 
   constructor() {
     this.pageRequests
       .pipe(
         switchMap(query =>
-          this.memberService
-            .getMembersPage(query)
-            .pipe(catchError(() => of(null as HttpResult<Member[]> | null))),
+          // The counts are loaded with each list load. A failed count request keeps the list.
+          forkJoin({
+            page: this.memberService
+              .getMembersPage(query)
+              .pipe(catchError(() => of(null as HttpResult<Member[]> | null))),
+            counts: this.memberService
+              .getMemberCounts(this.filterQuery())
+              .pipe(catchError(() => of(null as HttpResult<MemberCounts> | null))),
+          }),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -103,6 +170,17 @@ export class MembersComponent implements OnInit {
     });
   }
 
+  @HostListener('document:click')
+  @HostListener('document:keydown.escape')
+  closePanels(): void {
+    this.openPanel = null;
+  }
+
+  togglePanel(panel: 'filters' | 'sort', event: Event): void {
+    event.stopPropagation();
+    this.openPanel = this.openPanel === panel ? null : panel;
+  }
+
   getStudyPlacesList() {
     this.memberService.getStudyPlaces().subscribe((result: HttpResult<string[]>) => {
       if (result.success && result.data) {
@@ -111,47 +189,200 @@ export class MembersComponent implements OnInit {
     });
   }
 
-  toggleStudyPlace(place: string) {
-    const idx = this.selectedStudyPlaces.indexOf(place);
-    if (idx >= 0) {
-      this.selectedStudyPlaces.splice(idx, 1);
-    } else {
-      this.selectedStudyPlaces.push(place);
-    }
+  // --- Tabs ---------------------------------------------------------------------------------
+
+  get tabs(): MemberTab[] {
+    return this.auth.can('members.cards') ? ['all', 'print', 'complete'] : ['all', 'complete'];
+  }
+
+  /** A tab change keeps the search and the filters, clears the selection and goes to page 1. */
+  selectTab(tab: MemberTab): void {
+    if (tab === this.tab) return;
+    this.tab = tab;
+    this.clearSelection();
+    this.reloadFirstPage();
+  }
+
+  // --- Filters ------------------------------------------------------------------------------
+
+  private reloadFirstPage(): void {
     this.currentPage = 1;
     this.getMemberList();
+  }
+
+  private toggleIn<T>(list: T[], value: T): void {
+    const index = list.indexOf(value);
+    if (index >= 0) list.splice(index, 1);
+    else list.push(value);
+  }
+
+  toggleOccupation(occupation: Occupation): void {
+    this.toggleIn(this.selectedOccupations, occupation);
+    this.reloadFirstPage();
+  }
+
+  toggleStudyPlace(place: string) {
+    this.toggleIn(this.selectedStudyPlaces, place);
+    this.reloadFirstPage();
   }
 
   isStudyPlaceSelected(place: string): boolean {
     return this.selectedStudyPlaces.includes(place);
   }
 
-  clearFilters() {
-    const hadSearch = !!this.searchWord;
+  /** Joined and Last visit take one value: a click on the active value removes it. */
+  setJoined(value: MemberJoined): void {
+    this.joined = this.joined === value ? null : value;
+    this.reloadFirstPage();
+  }
+
+  setLastVisit(value: MemberLastVisit): void {
+    this.lastVisit = this.lastVisit === value ? null : value;
+    this.reloadFirstPage();
+  }
+
+  /** The number of active filter choices, shown on the Filters button. */
+  get activeFilterCount(): number {
+    return (
+      this.selectedOccupations.length +
+      this.selectedStudyPlaces.length +
+      (this.joined ? 1 : 0) +
+      (this.lastVisit ? 1 : 0)
+    );
+  }
+
+  /** One chip per active filter choice. */
+  get filterChips(): FilterChip[] {
+    const chips: FilterChip[] = [];
+    for (const occupation of this.selectedOccupations) {
+      chips.push({
+        key: `memberList.occupations.${occupation}`,
+        remove: () => this.toggleOccupation(occupation),
+      });
+    }
+    for (const place of this.selectedStudyPlaces) {
+      chips.push({ key: '', text: place, remove: () => this.toggleStudyPlace(place) });
+    }
+    const joined = this.joined;
+    if (joined) {
+      chips.push({
+        key: 'memberList.chips.joined',
+        params: { value: this.translate.instant(`memberList.joined.${joined}`) },
+        remove: () => this.setJoined(joined),
+      });
+    }
+    const lastVisit = this.lastVisit;
+    if (lastVisit) {
+      chips.push({
+        key: 'memberList.chips.lastVisit',
+        params: { value: this.translate.instant(`memberList.lastVisit.${lastVisit}`) },
+        remove: () => this.setLastVisit(lastVisit),
+      });
+    }
+    return chips;
+  }
+
+  private resetFilters(): void {
+    this.selectedOccupations = [];
     this.selectedStudyPlaces = [];
     this.studyPlacesSearch = '';
+    this.joined = null;
+    this.lastVisit = null;
+  }
+
+  /** "Clear all" of the Filters panel: the filters only. */
+  clearPanelFilters(): void {
+    this.resetFilters();
+    this.reloadFirstPage();
+  }
+
+  /** "Clear filters" of the summary row: the filters and the search. */
+  clearFilters() {
+    const hadSearch = !!this.searchWord;
+    this.resetFilters();
     this.searchWord = '';
     this.currentPage = 1;
     if (hadSearch) this.searchSubject.next('');
     else this.getMemberList();
   }
 
+  // --- Sort ---------------------------------------------------------------------------------
+
+  /** The sort menu selects a choice in its own order. */
+  selectSort(choice: MemberSortChoice): void {
+    this.sortChoice = choice;
+    this.sortReversed = false;
+    this.openPanel = null;
+    this.reloadFirstPage();
+  }
+
+  /** A header selects the choice of its column; a second click reverses the order. */
+  sortByColumn(column: MemberSortColumn): void {
+    if (this.sortChoice === column) this.sortReversed = !this.sortReversed;
+    else {
+      this.sortChoice = column;
+      this.sortReversed = false;
+    }
+    this.reloadFirstPage();
+  }
+
+  /** `aria-sort` of a header: ascending for the order of the menu, descending when reversed. */
+  sortDirectionFor(column: MemberSortColumn): SortDirection {
+    if (this.sortChoice !== column) return 'none';
+    return this.sortReversed ? 'descending' : 'ascending';
+  }
+
+  get sortDirections(): Record<MemberSortColumn, SortDirection> {
+    return {
+      name: this.sortDirectionFor('name'),
+      member: this.sortDirectionFor('member'),
+      visit: this.sortDirectionFor('visit'),
+    };
+  }
+
+  private sortQuery(): { sortBy: MemberSortKey; order: 'asc' | 'desc' } {
+    const { sortBy, order } = SORTS[this.sortChoice];
+    const reversed = order === 'asc' ? 'desc' : 'asc';
+    return { sortBy, order: this.sortReversed ? reversed : order };
+  }
+
+  // --- List ---------------------------------------------------------------------------------
+
+  private filterQuery(): MemberFilterQuery {
+    return {
+      tab: this.tab,
+      search: this.searchWord,
+      studyPlaces: this.selectedStudyPlaces.join(','),
+      occupations: this.selectedOccupations.join(','),
+      joined: this.joined,
+      lastVisit: this.lastVisit,
+    };
+  }
+
+  get hasSearchOrFilters(): boolean {
+    return !!this.searchWord || this.activeFilterCount > 0;
+  }
+
+  /** The message of an empty list. */
+  get emptyMessage(): string {
+    if (this.hasSearchOrFilters) return 'ux.noMatches';
+    return this.tab === 'print' ? 'memberList.emptyPrint' : 'ux.noMembers';
+  }
+
   /** Loads only the current page; the API filters, sorts and counts. */
   getMemberList() {
     this.isLoading = true;
     this.loadError = false;
-    const byName = this.tableSort.key !== 'createdAt';
     this.pageRequests.next({
       offset: (this.currentPage - 1) * this.pageSize,
       limit: this.pageSize,
-      search: this.searchWord,
-      studyPlaces: this.selectedStudyPlaces.join(','),
-      sortBy: byName ? 'name' : 'createdAt',
-      order: byName && this.tableSort.direction === 'ascending' ? 'asc' : 'desc',
+      ...this.filterQuery(),
+      ...this.sortQuery(),
     });
   }
 
-  private showPage(result: HttpResult<Member[]> | null) {
+  private showPage({ page: result, counts }: PageLoad) {
+    if (counts?.success && counts.data) this.counts = counts.data;
     if (!result?.success || !result.data) {
       this.isLoading = false;
       this.loadError = true;
@@ -228,10 +459,16 @@ export class MembersComponent implements OnInit {
     this.searchSubject.next(keyWord);
   }
 
-  // Selection Logic
+  // --- Selection ----------------------------------------------------------------------------
+
+  /** `false` clears the selection of every page; `true` adds the page on screen. */
   selectAll(select: boolean) {
     if (!select) this.selectedMembers.clear();
     this.setPageSelected(select);
+  }
+
+  clearSelection(): void {
+    this.selectAll(false);
   }
 
   setPageSelected(selected: boolean): void {
@@ -262,15 +499,33 @@ export class MembersComponent implements OnInit {
       : this.membersChooseList.filter(e => !e.selected).length;
   }
 
-  printAllSelected() {
-    if (this.countMembersChooseList(true) === 0) return;
+  get selectedCount(): number {
+    return this.selectedMembers.size;
+  }
 
-    this.membersClicked = Array.from(this.selectedMembers.values());
+  /** The selected members whose card can be printed: the complete profiles. */
+  get printableMembers(): Member[] {
+    return Array.from(this.selectedMembers.values()).filter(isProfileComplete);
+  }
+
+  /** The selected members with an incomplete profile: left out of the print. */
+  get skippedCount(): number {
+    return this.selectedCount - this.printableMembers.length;
+  }
+
+  /** Opens the card viewer with the selected members that have a complete profile. */
+  printAllSelected() {
+    const printable = this.printableMembers;
+    if (printable.length === 0) return;
+
+    this.membersClicked = printable;
     this.showCard = true;
   }
 
+  /** The viewer is closed: a print changes the queues, so the list and the counts load again. */
   close(_: boolean) {
     this.showCard = false;
+    this.getMemberList();
   }
 
   open(member: Member) {

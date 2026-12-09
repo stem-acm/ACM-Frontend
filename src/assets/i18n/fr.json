@@ -381,7 +381,11 @@
     "status": "Statut",
     "actions": "Actions",
     "markReturned": "Marquer comme rendu",
-    "statuses": { "borrowed": "En cours", "overdue": "En retard", "returned": "Rendu" },
+    "statuses": {
+      "borrowed": "En cours",
+      "overdue": "En retard",
+      "returned": "Rendu"
+    },
     "statusFilter": "Filtrer les emprunts par statut",
     "filters": {
       "all": "Tous les statuts",
@@ -522,6 +526,7 @@
       "occupation": "Profession",
       "placeOfWorkStudy": "Lieu de travail/étude",
       "memberFor": "Membre depuis",
+      "lastVisit": "Dernière visite",
       "action": "Action",
       "description": "Description",
       "periodicity": "Périodicité",
@@ -669,5 +674,102 @@
     "print": "Imprimer sur papier",
     "preview": "Aperçu en direct",
     "paper": "A4 paysage"
+  },
+  "memberList": {
+    "tabsLabel": "Files de travail des membres",
+    "tabs": {
+      "all": "Tous les membres",
+      "print": "Cartes à imprimer",
+      "complete": "À compléter"
+    },
+    "searchPlaceholder": "Nom, numéro d'inscription ou téléphone",
+    "filters": "Filtres",
+    "clearAll": "Tout effacer",
+    "show": {
+      "one": "Afficher {{count}} membre",
+      "other": "Afficher {{count}} membres"
+    },
+    "groups": {
+      "occupations": "Profession",
+      "studyPlaces": "Lieu de travail / étude",
+      "joined": "Adhésion",
+      "lastVisit": "Dernière visite"
+    },
+    "occupations": {
+      "student": "Étudiant",
+      "unemployed": "Sans emploi",
+      "employee": "Salarié",
+      "entrepreneur": "Entrepreneur"
+    },
+    "joined": {
+      "month": "Ce mois-ci",
+      "3m": "3 derniers mois",
+      "year": "Cette année",
+      "old": "Il y a plus d'un an"
+    },
+    "lastVisit": {
+      "30d": "30 derniers jours",
+      "inactive90": "Pas depuis 90 jours ou plus",
+      "never": "Jamais venu"
+    },
+    "chips": {
+      "joined": "Adhésion : {{value}}",
+      "lastVisit": "Visite : {{value}}"
+    },
+    "sort": {
+      "label": "Trier",
+      "newest": "Inscription la plus récente",
+      "name": "Nom de A à Z",
+      "member": "Adhésion la plus ancienne",
+      "visit": "Visite la plus récente",
+      "reversed": "{{label}} (inversé)"
+    },
+    "hint": {
+      "print": {
+        "one": "{{count}} membre a un profil complet et pas de carte imprimée.",
+        "other": "{{count}} membres ont un profil complet et pas de carte imprimée."
+      },
+      "complete": "Il manque à ces membres un champ de la carte. Leur carte ne peut pas être imprimée tant que le profil n'est pas complet."
+    },
+    "emptyPrint": "Chaque profil complet a une carte imprimée.",
+    "visit": {
+      "never": "Jamais",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "days": "Il y a {{count}} jours",
+      "months": {
+        "one": "Il y a {{count}} mois",
+        "other": "Il y a {{count}} mois"
+      }
+    },
+    "missing": {
+      "label": "Manquant : {{field}}",
+      "photo": "photo",
+      "title": "civilité",
+      "firstName": "prénom",
+      "lastName": "nom",
+      "joinDate": "date d'adhésion",
+      "phoneNumber": "numéro de téléphone",
+      "birthDate": "date de naissance",
+      "birthPlace": "lieu de naissance",
+      "address": "adresse"
+    },
+    "completeProfile": "Compléter le profil",
+    "selection": {
+      "label": "Sélection",
+      "selected": {
+        "one": "{{count}} sélectionné",
+        "other": "{{count}} sélectionnés"
+      },
+      "skipped": {
+        "one": "{{count}} incomplet, ignoré pour l'impression",
+        "other": "{{count}} incomplets, ignorés pour l'impression"
+      },
+      "print": {
+        "one": "Imprimer {{count}} carte",
+        "other": "Imprimer {{count}} cartes"
+      },
+      "clear": "Effacer"
+    }
   }
 }

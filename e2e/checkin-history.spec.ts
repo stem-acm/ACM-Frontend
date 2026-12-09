@@ -423,12 +423,10 @@ test.describe('F8 Check-in history', () => {
       await expect(page.locator('.acm-mobile-record')).toHaveCount(1);
       await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('fr');
       await expect(page.getByLabel('Filtrer par activité')).toBeVisible();
-      await expect(
-        page.getByRole('status').filter({ hasText: /^\s*1 résultat\s*$/ }),
-      ).toBeVisible();
+      await expect(page.getByRole('status').getByText('1 résultat', { exact: true })).toBeVisible();
       await page.getByRole('combobox', { name: /Language|Langue/, exact: true }).selectOption('mg');
       await expect(page.getByLabel('Sivano araka ny hetsika')).toBeVisible();
-      await expect(page.getByRole('status').filter({ hasText: /^\s*Valiny 1\s*$/ })).toBeVisible();
+      await expect(page.getByRole('status').getByText('Valiny 1', { exact: true })).toBeVisible();
     } finally {
       await cleanup(api, scene);
     }

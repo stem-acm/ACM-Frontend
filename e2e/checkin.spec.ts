@@ -222,7 +222,40 @@ test.describe('F7 Check-in', () => {
       await cleanup(api, scene);
     }
   });
-  test('F7.2 a leaving time after the check-in time is stored as checkOutTime', async ({
+  test('F7.18 the scan step opens the front camera even before the camera permission is granted (#208)', async ({
+    page,
+    api,
+  }) => {
+    const scene = await createScene(api, 'Frontcam');
+    try {
+      await atLocalHour(api, 9, async clock => {
+        // The fake camera hides its label and id until it is opened, like a browser
+        // without the permission: the scanner must still ask for the front camera.
+        await openCheckin(
+          page,
+          clock.now,
+          await fetchQrPayload(api, scene.member.registrationNumber),
+        );
+        await chooseActivityAndScan(page, scene.activity);
+        await expect(stepHeading(page, WELCOME)).toBeVisible();
+
+        const requests = await page.evaluate(
+          () =>
+            (window as unknown as { __fakeCameraRequests: MediaStreamConstraints[] })
+              .__fakeCameraRequests,
+        );
+        expect(requests.length).toBeGreaterThan(0);
+        expect(requests[0].video).toEqual({ facingMode: 'user' });
+        for (const request of requests) {
+          expect(JSON.stringify(request)).not.toContain('"deviceId":""');
+          expect(JSON.stringify(request)).not.toContain('environment');
+        }
+      });
+    } finally {
+      await cleanup(api, scene);
+    }
+  });
+  test('F7.2a leaving time after the check-in time is stored as checkOutTime', async ({
     page,
     api,
   }) => {

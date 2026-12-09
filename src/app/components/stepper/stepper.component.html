@@ -38,59 +38,75 @@
     <app-petals *ngIf="christmas" />
     <h2 class="title">{{ 'checkin.chooseActivities' | translate }}:</h2>
 
-    <!-- The activities of the day, then the activities of every day (#207). -->
-    <div *ngIf="!loading" class="activity-groups">
-      <section *ngIf="todayActivities.length" class="activity-group" data-testid="today-activities">
-        <h3 class="activity-group-title">{{ 'checkin.today' | translate }}</h3>
-        <div class="activities-grid activities-grid--today">
-          <ng-container
-            *ngFor="let activity of todayActivities"
-            [ngTemplateOutlet]="tile"
-            [ngTemplateOutletContext]="{ $implicit: activity }"
-          />
-        </div>
-      </section>
-
-      <section
-        *ngIf="recurringActivities.length"
-        class="activity-group activity-group--recurring"
-        data-testid="recurring-activities"
+    <!-- The page control is above the tiles: a page can be higher than the screen. -->
+    <div *ngIf="!loading && pages.length > 1" class="carousel-nav" data-testid="carousel-nav">
+      <button
+        type="button"
+        class="carousel-arrow"
+        [disabled]="pageIndex === 0"
+        [attr.aria-label]="'checkin.previousPage' | translate"
+        (click)="goToPage(pageIndex - 1)"
       >
-        <h3 class="activity-group-title">{{ 'checkin.recurringActivities' | translate }}</h3>
-        <div class="activities-grid activities-grid--recurring">
-          <ng-container
-            *ngFor="let activity of recurringActivities"
-            [ngTemplateOutlet]="tile"
-            [ngTemplateOutletContext]="{ $implicit: activity }"
-          />
-        </div>
-      </section>
+        ‹
+      </button>
+      <button
+        *ngFor="let page of pages; let index = index"
+        type="button"
+        class="carousel-dot"
+        [class.active]="index === pageIndex"
+        [attr.aria-label]="('checkin.page' | translate) + ' ' + (index + 1)"
+        [attr.aria-current]="index === pageIndex ? 'page' : null"
+        (click)="goToPage(index)"
+      ></button>
+      <button
+        type="button"
+        class="carousel-arrow"
+        [disabled]="pageIndex === pages.length - 1"
+        [attr.aria-label]="'checkin.nextPage' | translate"
+        (click)="goToPage(pageIndex + 1)"
+      >
+        ›
+      </button>
     </div>
 
-    <ng-template #tile let-activity>
-      <div
-        role="button"
-        tabindex="0"
-        class="activity-tile hover:scale-[1.02] flex flex-col items-center cursor-pointer"
-        [class.selected]="isActivitySelected(activity)"
-        (click)="toggleActivity(activity)"
-      >
-        <div
-          class="activity-tile-emoji relative w-full flex justify-center items-center rounded-2xl bg-gray-200/90 hover:bg-[#173f87]"
-        >
-          {{ activity.emoji || '😊' }}
-          <app-star
-            *ngIf="christmas && activity.id === starActivityId"
-            class="tile-star"
-            [size]="40"
-            [glint]="true"
-          />
-        </div>
-        <div class="activity-tile-name uppercase font-black text-center text-sm text-[#173f87]">
-          <span class="activity-tile-name-text">{{ activity.name }}</span>
+    <!-- A carousel: one page for each 10 activities (#207). A swipe changes the page. -->
+    <div
+      *ngIf="!loading"
+      #carousel
+      class="activity-carousel"
+      data-testid="activity-carousel"
+      (scroll)="onCarouselScroll()"
+    >
+      <div *ngFor="let page of pages" class="activity-page">
+        <div class="activities-grid">
+          <div
+            role="button"
+            tabindex="0"
+            *ngFor="let activity of page"
+            class="activity-tile hover:scale-[1.02] flex flex-col items-center cursor-pointer"
+            [class.selected]="isActivitySelected(activity)"
+            (click)="toggleActivity(activity)"
+          >
+            <div
+              class="activity-tile-emoji relative w-full aspect-square flex justify-center items-center text-8xl pb-4 rounded-2xl bg-gray-200/90 hover:bg-[#173f87]"
+            >
+              {{ activity.emoji || '😊' }}
+              <app-star
+                *ngIf="christmas && activity.id === starActivityId"
+                class="tile-star"
+                [size]="40"
+                [glint]="true"
+              />
+            </div>
+            <div
+              class="activity-tile-name uppercase font-black text-center text-base text-[#173f87]"
+            >
+              <span class="activity-tile-name-text">{{ activity.name }}</span>
+            </div>
+          </div>
         </div>
       </div>
-    </ng-template>
+    </div>
 
     <!-- <div class="navigation">
       <button class="nav-button next" (click)="nextStep()" [disabled]="selectedActivities.length === 0">

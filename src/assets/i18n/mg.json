@@ -620,8 +620,9 @@
   "checkin": {
     "step": "Dingana",
     "chooseActivities": "SAFIDIO NY ANTON-DIANAO",
-    "today": "ANDROANY",
-    "recurringActivities": "ISAN'ANDRO",
+    "page": "Pejy",
+    "previousPage": "Pejy teo aloha",
+    "nextPage": "Pejy manaraka",
     "leavingTime": "ORA HIVOAHANAO",
     "scanBadge": "ASEHOY ETO NY KARATRAO",
     "welcome": "TONGASOA",

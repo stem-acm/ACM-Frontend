@@ -1,6 +1,7 @@
 import { ZardButtonComponent } from '@/shared/components/button';
 import {
   Component,
+  ElementRef,
   EventEmitter,
   inject,
   Input,
@@ -10,6 +11,7 @@ import {
   OnInit,
   OnDestroy,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ScannerComponent } from '../scanner/scanner.component';
@@ -40,23 +42,43 @@ import { SantaBeanieComponent } from '../christmas/santa-beanie.component';
 /** The check-in page gets this number of activities: more than a centre has (#206). */
 export const ACTIVITY_LIMIT = 50;
 
-/** An activity is new during this number of days after its creation. */
-export const NEW_ACTIVITY_DAYS = 7;
+/** A page of the carousel of step 1 holds this number of activities (#207). */
+export const ACTIVITIES_PER_PAGE = 10;
+
+/** An activity is fresh during this number of days. Its freshness goes from 1 to 0. */
+export const FRESHNESS_DAYS = 30;
+
+/** The part of freshness in the score of an activity. The other part is its check-ins. */
+export const FRESHNESS_WEIGHT = 0.5;
 
 /**
- * The order of the activities of every day (#207). The new activities come first, newest
- * first: members see what the centre just added. Then the other activities, the one with
- * the most check-ins first, and the newest first when two have the same number.
+ * The order of the activities of step 1 (#207).
+ *
+ * First the activities of today only (a day of the week or dates), newest first: they are
+ * the reason for many visits of the day. Then the activities of every day, best score
+ * first. The score is a weighted sum of two numbers between 0 and 1:
+ *
+ * - freshness: 1 on the day of creation, 0 after `FRESHNESS_DAYS` days;
+ * - check-ins: the number of check-ins, divided by the highest number in the list.
+ *
+ * So a new activity is near the top although it has no check-in, and goes down in a month
+ * if members do not choose it.
  */
-export function sortRecurringActivities(activities: Activity[], now = new Date()): Activity[] {
+export function sortActivities(activities: Activity[], now = new Date()): Activity[] {
   const created = (activity: Activity) =>
     activity.createdAt ? new Date(activity.createdAt).getTime() : 0;
-  const newFrom = now.getTime() - NEW_ACTIVITY_DAYS * 24 * 60 * 60 * 1000;
-  const isNew = (activity: Activity) => created(activity) >= newFrom;
+  const isEveryday = (activity: Activity) => activity.dayOfWeek === 'everyday';
+  const mostCheckins = Math.max(0, ...activities.filter(isEveryday).map(a => a.checkinCount ?? 0));
+  const score = (activity: Activity) => {
+    const days = (now.getTime() - created(activity)) / (24 * 60 * 60 * 1000);
+    const freshness = Math.min(1, Math.max(0, 1 - days / FRESHNESS_DAYS));
+    const checkins = mostCheckins ? (activity.checkinCount ?? 0) / mostCheckins : 0;
+    return FRESHNESS_WEIGHT * freshness + (1 - FRESHNESS_WEIGHT) * checkins;
+  };
   return [...activities].sort((a, b) => {
-    if (isNew(a) !== isNew(b)) return isNew(a) ? -1 : 1;
-    if (isNew(a)) return created(b) - created(a);
-    return (b.checkinCount ?? 0) - (a.checkinCount ?? 0) || created(b) - created(a);
+    if (isEveryday(a) !== isEveryday(b)) return isEveryday(a) ? 1 : -1;
+    if (!isEveryday(a)) return created(b) - created(a);
+    return score(b) - score(a) || created(b) - created(a);
   });
 }
 
@@ -143,20 +165,37 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
   private activitySubscription?: Subscription;
 
-  /** Every activity that the page shows: the two groups together. */
+  /** Every activity that the page shows, in the order of `sortActivities`. */
   activities: Activity[] = [];
-  /** The activities of this day of the week and the dated activities that include today. */
-  todayActivities: Activity[] = [];
-  /** The activities of every day, in the order of `sortRecurringActivities`. */
-  recurringActivities: Activity[] = [];
+  /** The activities in pages of `ACTIVITIES_PER_PAGE`: the pages of the carousel (#207). */
+  pages: Activity[][] = [];
+  /** The page of the carousel that the screen shows. */
+  pageIndex = 0;
+  @ViewChild('carousel') private carousel?: ElementRef<HTMLElement>;
 
-  /** Keeps the list and puts each activity in its group (#207). */
+  /** Sorts the activities and cuts them into pages. */
   private setActivities(activities: Activity[]) {
-    this.activities = activities;
-    this.todayActivities = activities.filter(activity => activity.dayOfWeek !== 'everyday');
-    this.recurringActivities = sortRecurringActivities(
-      activities.filter(activity => activity.dayOfWeek === 'everyday'),
-    );
+    this.activities = sortActivities(activities);
+    this.pages = [];
+    for (let start = 0; start < this.activities.length; start += ACTIVITIES_PER_PAGE) {
+      this.pages.push(this.activities.slice(start, start + ACTIVITIES_PER_PAGE));
+    }
+    this.pageIndex = Math.min(this.pageIndex, Math.max(0, this.pages.length - 1));
+  }
+
+  /** Follows a swipe: the page is the one that the carousel stopped on. */
+  onCarouselScroll() {
+    const element = this.carousel?.nativeElement;
+    if (!element?.clientWidth) return;
+    this.pageIndex = Math.round(element.scrollLeft / element.clientWidth);
+  }
+
+  /** Moves the carousel to a page. */
+  goToPage(index: number) {
+    const element = this.carousel?.nativeElement;
+    if (!element || index < 0 || index >= this.pages.length) return;
+    this.pageIndex = index;
+    element.scrollTo({ left: index * element.clientWidth, behavior: 'smooth' });
   }
   finalActivities: ActivityToDisplay[] = [];
 
@@ -417,11 +456,14 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     if (this.currentStep > 1) {
       this.currentStep--;
       if (this.currentStep === 2) this.refreshLeavingTime();
+      // Step 1 is drawn again, on its first page.
+      if (this.currentStep === 1) this.pageIndex = 0;
     }
   }
 
   reset() {
     this.currentStep = 1;
+    this.pageIndex = 0;
     this.refreshChristmas();
     this.selectedActivities = [];
     this.refreshNow();

@@ -63,6 +63,25 @@
       />
     </div>
   </div>
+  <div class="acm-filter-summary" role="status">
+    @if (!isLoading && !loadError) {
+      <span>{{
+        (totalVolunteers === 1 ? 'ux.oneResult' : 'ux.results')
+          | translate: { count: totalVolunteers }
+      }}</span>
+    }
+    @if (searchWord) {
+      <button
+        z-button
+        zType="link"
+        type="button"
+        class="acm-btn acm-btn--link"
+        (click)="clearSearch()"
+      >
+        {{ 'ux.clearFilters' | translate }}
+      </button>
+    }
+  </div>
   <div class="relative max-h-[70vh] rounded-lg overflow-x-auto shadow-lg">
     @if (isLoading) {
       <app-table-loading

@@ -376,7 +376,6 @@
     "dismiss": "Dismiss message",
     "loanList": "Recorded loans",
     "loadingLoans": "Loading book loans…",
-    "loanCount": "{{count}} loan(s)",
     "emptyTitle": "No book loans yet.",
     "emptyDescription": "Loans added with the form will appear here.",
     "status": "Status",

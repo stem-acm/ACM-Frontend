@@ -216,7 +216,7 @@ test.describe('Uniform data tables', () => {
           await page
             .getByRole('searchbox', { name: 'Search book loans', exact: true })
             .fill(prefix);
-          await expect(page.locator('.acm-filter-summary')).toContainText('3 loan(s)');
+          await expect(page.locator('.acm-filter-summary')).toContainText('3 results');
         }
         const matching = rows(page).filter({ hasText: new RegExp(prefix, 'i') });
         await expect(matching).toHaveCount(3);

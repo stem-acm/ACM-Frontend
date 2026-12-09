@@ -376,7 +376,6 @@
     "dismiss": "Fermer le message",
     "loanList": "Emprunts enregistrés",
     "loadingLoans": "Chargement des emprunts…",
-    "loanCount": "{{count}} emprunt(s)",
     "emptyTitle": "Aucun emprunt de livre pour le moment.",
     "emptyDescription": "Les emprunts ajoutés depuis le formulaire apparaîtront ici.",
     "status": "Statut",

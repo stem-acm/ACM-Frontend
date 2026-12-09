@@ -93,11 +93,28 @@
       data-testid="activity-carousel"
       (scroll)="onCarouselScroll()"
     >
-      <div *ngFor="let page of pages; trackBy: trackPage" class="activity-page">
-        <!-- The server did not give this page yet. -->
-        <p *ngIf="!page" class="activity-page-loading" role="status">
-          {{ 'ux.loading' | translate }}
-        </p>
+      <div *ngFor="let page of pages; let index = index; trackBy: trackPage" class="activity-page">
+        <!--
+          The server did not give this page yet: grey tiles of the size of the real ones,
+          one for each activity of the page. The real tiles replace them and nothing moves.
+        -->
+        <div
+          *ngIf="!page"
+          class="activities-grid"
+          role="status"
+          aria-busy="true"
+          [attr.aria-label]="'ux.loading' | translate"
+          data-testid="activity-skeleton"
+        >
+          <div
+            *ngFor="let tile of skeletonTiles(index); trackBy: trackPage"
+            class="activity-tile activity-tile-skeleton flex flex-col items-center"
+            aria-hidden="true"
+          >
+            <div class="skeleton-block w-full aspect-square rounded-2xl"></div>
+            <div class="activity-tile-name"><span class="skeleton-block skeleton-line"></span></div>
+          </div>
+        </div>
         <div *ngIf="page" class="activities-grid">
           <ng-container
             *ngFor="let activity of page"

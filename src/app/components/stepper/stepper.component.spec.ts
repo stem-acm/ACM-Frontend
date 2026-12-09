@@ -113,7 +113,9 @@ describe('Stepper', () => {
       expect(tiles(pages[0]).length).toBe(10);
       expect(tiles(pages[1])[0]).toBe('A11');
       expect(tiles(pages[2])).toEqual([]);
-      expect(pages[2].querySelector('.activity-page-loading')).not.toBeNull();
+      // The page that is not loaded has one grey tile for each of its 3 activities.
+      expect(pages[2].querySelectorAll('.activity-tile-skeleton').length).toBe(3);
+      expect(pages[1].querySelector('.activity-tile-skeleton')).toBeNull();
       expect(element().querySelectorAll('.carousel-dot').length).toBe(3);
     });
 

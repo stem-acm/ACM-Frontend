@@ -155,13 +155,35 @@
   scroll-snap-stop: always;
 }
 
-.activity-page-loading {
-  min-height: 240px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: #173f87;
-  font-weight: 700;
+/*
+ * A tile of a page that the server did not give yet. It has the size of a real tile, so
+ * the real tiles replace it and nothing moves.
+ */
+.skeleton-block {
+  background-color: rgb(229 231 235 / 0.9);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-line {
+  width: 70%;
+  height: 1rem;
+  border-radius: 9999px;
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block {
+    animation: none;
+  }
 }
 
 .carousel-nav {

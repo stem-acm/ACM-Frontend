@@ -152,6 +152,12 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     return index;
   }
 
+  /** One item for each activity of a page that the server did not give yet. */
+  skeletonTiles(index: number): undefined[] {
+    const count = Math.min(ACTIVITIES_PER_PAGE, this.total - index * ACTIVITIES_PER_PAGE);
+    return Array.from({ length: Math.max(0, count) });
+  }
+
   /** Requests a page of the carousel, once. */
   private loadPage(index: number) {
     if (index < 0 || index >= this.pages.length) return;

@@ -128,6 +128,117 @@
   margin: 0 auto;
 }
 
+/*
+ * Step 1 is a carousel (stem-acm/ACM-Frontend#207): each page holds 10 activities and
+ * takes the full width. A swipe moves to the next page and stops on it.
+ */
+.activity-carousel {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Room for the hover scale and for the Christmas star, which leave the tile. */
+  padding: 16px 0 8px;
+}
+
+.activity-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.activity-page {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/*
+ * A tile of a page that the server did not give yet. It has the size of a real tile, so
+ * the real tiles replace it and nothing moves.
+ */
+.skeleton-block {
+  background-color: rgb(229 231 235 / 0.9);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-line {
+  width: 70%;
+  height: 1rem;
+  border-radius: 9999px;
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block {
+    animation: none;
+  }
+}
+
+.carousel-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  /* The title of the step has a 40px margin under it: the control sits in that room. */
+  margin: -28px 0 4px;
+}
+
+.carousel-arrow {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  border: 2px solid #173f87;
+  background: white;
+  color: #173f87;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.carousel-arrow:disabled {
+  border-color: #cbd9ee;
+  color: #cbd9ee;
+  cursor: default;
+}
+
+/* A 44px touch target around a 14px dot. */
+.carousel-dot {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.carousel-dot::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #cbd9ee;
+}
+
+.carousel-dot.active::before {
+  background: #173f87;
+}
+
 /* The grid needs a definite width to know how many 192px columns fit. */
 .activities-step {
   position: relative;

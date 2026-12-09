@@ -20,6 +20,8 @@ export interface Activity {
   endDate?: string | null;
   startTime: string;
   endTime: string;
+  /** Number of check-ins of the activity. Only in the list of activities. */
+  checkinCount?: number;
   createdBy?: number;
   user?: User;
   createdAt?: Date;

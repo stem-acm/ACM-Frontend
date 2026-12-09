@@ -38,11 +38,97 @@
     <app-petals *ngIf="christmas" />
     <h2 class="title">{{ 'checkin.chooseActivities' | translate }}:</h2>
 
-    <div *ngIf="!loading" class="activities-grid">
+    <!-- The page control is above the tiles: a page can be higher than the screen. -->
+    <div
+      *ngIf="!loading && carousel && pages.length > 1"
+      class="carousel-nav"
+      data-testid="carousel-nav"
+    >
+      <button
+        type="button"
+        class="carousel-arrow"
+        [disabled]="pageIndex === 0"
+        [attr.aria-label]="'checkin.previousPage' | translate"
+        (click)="goToPage(pageIndex - 1)"
+      >
+        ‹
+      </button>
+      <button
+        *ngFor="let page of pages; let index = index; trackBy: trackPage"
+        type="button"
+        class="carousel-dot"
+        [class.active]="index === pageIndex"
+        [attr.aria-label]="('checkin.page' | translate) + ' ' + (index + 1)"
+        [attr.aria-current]="index === pageIndex ? 'page' : null"
+        (click)="goToPage(index)"
+      ></button>
+      <button
+        type="button"
+        class="carousel-arrow"
+        [disabled]="pageIndex === pages.length - 1"
+        [attr.aria-label]="'checkin.nextPage' | translate"
+        (click)="goToPage(pageIndex + 1)"
+      >
+        ›
+      </button>
+    </div>
+
+    <!-- 10 activities or fewer on the server: the grid of before, with no carousel. -->
+    <div *ngIf="!loading && !carousel" class="activities-grid" data-testid="activity-grid">
+      <ng-container
+        *ngFor="let activity of pages[0] ?? []"
+        [ngTemplateOutlet]="tile"
+        [ngTemplateOutletContext]="{ $implicit: activity }"
+      />
+    </div>
+
+    <!--
+      More than 10 activities on the server: a carousel, one page for each 10 activities
+      (#207). A swipe changes the page.
+    -->
+    <div
+      *ngIf="!loading && carousel"
+      #carousel
+      class="activity-carousel"
+      data-testid="activity-carousel"
+      (scroll)="onCarouselScroll()"
+    >
+      <div *ngFor="let page of pages; let index = index; trackBy: trackPage" class="activity-page">
+        <!--
+          The server did not give this page yet: grey tiles of the size of the real ones,
+          one for each activity of the page. The real tiles replace them and nothing moves.
+        -->
+        <div
+          *ngIf="!page"
+          class="activities-grid"
+          role="status"
+          aria-busy="true"
+          [attr.aria-label]="'ux.loading' | translate"
+          data-testid="activity-skeleton"
+        >
+          <div
+            *ngFor="let tile of skeletonTiles(index); trackBy: trackPage"
+            class="activity-tile activity-tile-skeleton flex flex-col items-center"
+            aria-hidden="true"
+          >
+            <div class="skeleton-block w-full aspect-square rounded-2xl"></div>
+            <div class="activity-tile-name"><span class="skeleton-block skeleton-line"></span></div>
+          </div>
+        </div>
+        <div *ngIf="page" class="activities-grid">
+          <ng-container
+            *ngFor="let activity of page"
+            [ngTemplateOutlet]="tile"
+            [ngTemplateOutletContext]="{ $implicit: activity }"
+          />
+        </div>
+      </div>
+    </div>
+
+    <ng-template #tile let-activity>
       <div
         role="button"
         tabindex="0"
-        *ngFor="let activity of activities"
         class="activity-tile hover:scale-[1.02] flex flex-col items-center cursor-pointer"
         [class.selected]="isActivitySelected(activity)"
         (click)="toggleActivity(activity)"
@@ -62,7 +148,7 @@
           <span class="activity-tile-name-text">{{ activity.name }}</span>
         </div>
       </div>
-    </div>
+    </ng-template>
 
     <!-- <div class="navigation">
       <button class="nav-button next" (click)="nextStep()" [disabled]="selectedActivities.length === 0">

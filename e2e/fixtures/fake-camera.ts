@@ -15,7 +15,17 @@ export async function installFakeCamera(
 ): Promise<void> {
   await page.addInitScript(
     ({ dataUrl, frame, motion }) => {
-      const fakeGetUserMedia = async (): Promise<MediaStream> => {
+      // Like a real browser, the camera is only described once a page has opened it.
+      let permissionGranted = false;
+      const requests: MediaStreamConstraints[] = [];
+      (
+        window as unknown as { __fakeCameraRequests: MediaStreamConstraints[] }
+      ).__fakeCameraRequests = requests;
+      const fakeGetUserMedia = async (
+        constraints: MediaStreamConstraints = {},
+      ): Promise<MediaStream> => {
+        requests.push(JSON.parse(JSON.stringify(constraints)) as MediaStreamConstraints);
+        permissionGranted = true;
         const image = new Image();
         image.src = dataUrl;
         await image.decode();
@@ -68,8 +78,10 @@ export async function installFakeCamera(
           return this;
         },
       } as MediaDeviceInfo;
+      // Before the permission, browsers hide the label and the id of each camera.
+      const hiddenCamera = { ...fakeCamera, deviceId: '', label: '' } as MediaDeviceInfo;
       Object.defineProperty(navigator.mediaDevices, 'enumerateDevices', {
-        value: async () => [fakeCamera],
+        value: async () => [permissionGranted ? fakeCamera : hiddenCamera],
         configurable: true,
       });
     },

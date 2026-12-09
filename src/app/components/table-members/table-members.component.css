@@ -1,0 +1,33 @@
+/* "Missing: <field>" pill of the To complete tab: no fill, dashed border, muted text. */
+.member-missing-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+.member-missing {
+  display: inline-flex;
+  padding: 0.05rem 0.5rem;
+  border: 1px dashed #b6c2d6;
+  border-radius: 999px;
+  background: transparent;
+  color: #60718d;
+  font-size: 0.75rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.member-visit-never {
+  color: #60718d;
+}
+/* A last visit older than 90 days. */
+.member-visit-warning {
+  display: inline-flex;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #fbefd9;
+  color: #8a5100;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}

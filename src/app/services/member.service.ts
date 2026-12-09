@@ -6,15 +6,52 @@ import { HttpResult } from '@/app/types/httpResult';
 import { Member } from '@/app/interfaces/member';
 import { HttpCacheService } from '@/app/services/http-cache.service';
 
-export type MemberSortKey = 'id' | 'firstName' | 'lastName' | 'joinDate' | 'name' | 'createdAt';
+export type MemberSortKey =
+  | 'id'
+  | 'firstName'
+  | 'lastName'
+  | 'joinDate'
+  | 'name'
+  | 'createdAt'
+  | 'lastVisit';
 
-export interface MemberPageQuery {
+export const MEMBER_TABS = ['all', 'print', 'complete'] as const;
+export type MemberTab = (typeof MEMBER_TABS)[number];
+export const MEMBER_JOINED = ['month', '3m', 'year', 'old'] as const;
+export type MemberJoined = (typeof MEMBER_JOINED)[number];
+export const MEMBER_LAST_VISIT = ['30d', 'inactive90', 'never'] as const;
+export type MemberLastVisit = (typeof MEMBER_LAST_VISIT)[number];
+
+/** The tab, the search and the filters of the members list. The API combines them with AND. */
+export interface MemberFilterQuery {
+  tab?: MemberTab;
+  search?: string;
+  /** Comma list; the API returns the members of one of the places. */
+  studyPlaces?: string;
+  /** Comma list; the API returns the members with one of the occupations. */
+  occupations?: string;
+  joined?: MemberJoined | null;
+  lastVisit?: MemberLastVisit | null;
+}
+
+export interface MemberPageQuery extends MemberFilterQuery {
   offset: number;
   limit: number;
-  search?: string;
-  studyPlaces?: string;
   sortBy?: MemberSortKey;
   order?: 'asc' | 'desc';
+}
+
+/**
+ * Counts of GET /members/counts. `tabs`: each tab with the search and all the filters. The
+ * other groups: each option in the current tab, without the filter of its own group.
+ */
+export interface MemberCounts {
+  tabs: Record<MemberTab, number>;
+  occupations: Partial<Record<string, number>>;
+  /** One count per place of GET /members/study-places. */
+  studyPlaces: Partial<Record<string, number>>;
+  joined: Record<MemberJoined, number>;
+  lastVisit: Record<MemberLastVisit, number>;
 }
 
 export interface CardPrintResult {
@@ -51,14 +88,31 @@ export class MemberService {
     return this.http.get<HttpResult<Member[]>>(url);
   }
 
-  /** One page of members, filtered and sorted by the API. */
-  getMembersPage({ offset, limit, search, studyPlaces, sortBy, order }: MemberPageQuery) {
-    let params = new HttpParams().set('offset', offset).set('limit', limit);
+  private filterParams(params: HttpParams, query: MemberFilterQuery): HttpParams {
+    const { tab, search, studyPlaces, occupations, joined, lastVisit } = query;
+    if (tab && tab !== 'all') params = params.set('tab', tab);
     if (search) params = params.set('search', search);
     if (studyPlaces) params = params.set('studyPlaces', studyPlaces);
+    if (occupations) params = params.set('occupations', occupations);
+    if (joined) params = params.set('joined', joined);
+    if (lastVisit) params = params.set('lastVisit', lastVisit);
+    return params;
+  }
+
+  /** One page of members, filtered and sorted by the API. */
+  getMembersPage({ offset, limit, sortBy, order, ...filters }: MemberPageQuery) {
+    let params = new HttpParams().set('offset', offset).set('limit', limit);
+    params = this.filterParams(params, filters);
     if (sortBy) params = params.set('sortBy', sortBy);
     if (order) params = params.set('order', order);
     return this.http.get<HttpResult<Member[]>>(`${this.URL}/members`, { params });
+  }
+
+  /** The counts of the tabs and of the filter options for this search and these filters. */
+  getMemberCounts(filters: MemberFilterQuery) {
+    return this.http.get<HttpResult<MemberCounts>>(`${this.URL}/members/counts`, {
+      params: this.filterParams(new HttpParams(), filters),
+    });
   }
 
   /** Every member, read page by page: the API returns at most 100 rows per request. */

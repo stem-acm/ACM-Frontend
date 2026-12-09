@@ -14,8 +14,8 @@
     }
     <app-table-sort
       label="table.columns.name"
-      [direction]="sortDirection"
-      (sortChange)="sortChange.emit()"
+      [direction]="sortDirections.name"
+      (sortChange)="sortChange.emit('name')"
     />
   </div>
   <div class="acm-mobile-records md:hidden">
@@ -36,6 +36,16 @@
             <strong>{{ item.member | memberName: 'list' }}</strong>
             <span>{{ item.member.registrationNumber }}</span>
             <app-card-printed-sign [printedAt]="item.member.cardPrintedAt" />
+            @if (showMissing) {
+              <span class="member-missing-list">
+                @for (field of missingFields(item.member); track field) {
+                  <span class="member-missing" data-testid="member-missing">{{
+                    'memberList.missing.label'
+                      | translate: { field: ('memberList.missing.' + field | translate) }
+                  }}</span>
+                }
+              </span>
+            }
           </div>
           @if (auth.can('members.cards')) {
             <label class="acm-mobile-select">
@@ -64,10 +74,24 @@
             <dt>{{ 'table.columns.memberFor' | translate }}</dt>
             <dd>{{ formatDate(item.member.joinDate) }}</dd>
           </div>
+          <div>
+            <dt>{{ 'table.columns.lastVisit' | translate }}</dt>
+            <dd data-testid="member-last-visit">
+              @if (item.member.lastVisit; as lastVisit) {
+                <span
+                  [class.member-visit-warning]="isInactive(lastVisit)"
+                  [attr.data-inactive]="isInactive(lastVisit)"
+                  >{{ lastVisitText(lastVisit) }}</span
+                >
+              } @else {
+                <span class="member-visit-never">{{ 'memberList.visit.never' | translate }}</span>
+              }
+            </dd>
+          </div>
         </dl>
         <div class="acm-mobile-record-actions">
           <a [routerLink]="['/profil', item.member.registrationNumber]">{{
-            'table.viewProfil' | translate
+            (showMissing ? 'memberList.completeProfile' : 'table.viewProfil') | translate
           }}</a>
           @if (auth.can('members.delete')) {
             <button
@@ -87,7 +111,7 @@
   <table z-table zSize="comfortable" class="acm-data-table hidden md:table">
     <thead z-table-header>
       <tr z-table-row>
-        <th z-table-head scope="col" [attr.aria-sort]="sortDirection">
+        <th z-table-head scope="col" [attr.aria-sort]="sortDirections.name">
           <span class="inline-flex items-center gap-3">
             @if (auth.can('members.cards')) {
               <input
@@ -101,14 +125,27 @@
             }
             <app-table-sort
               label="table.columns.name"
-              [direction]="sortDirection"
-              (sortChange)="sortChange.emit()"
+              [direction]="sortDirections.name"
+              (sortChange)="sortChange.emit('name')"
             />
           </span>
         </th>
         <th z-table-head scope="col">{{ 'table.columns.occupation' | translate }}</th>
         <th z-table-head scope="col">{{ 'table.columns.placeOfWorkStudy' | translate }}</th>
-        <th z-table-head scope="col">{{ 'table.columns.memberFor' | translate }}</th>
+        <th z-table-head scope="col" [attr.aria-sort]="sortDirections.member">
+          <app-table-sort
+            label="table.columns.memberFor"
+            [direction]="sortDirections.member"
+            (sortChange)="sortChange.emit('member')"
+          />
+        </th>
+        <th z-table-head scope="col" [attr.aria-sort]="sortDirections.visit">
+          <app-table-sort
+            label="table.columns.lastVisit"
+            [direction]="sortDirections.visit"
+            (sortChange)="sortChange.emit('visit')"
+          />
+        </th>
         <th z-table-head scope="col">{{ 'table.columns.action' | translate }}</th>
       </tr>
     </thead>
@@ -149,6 +186,16 @@
                   item.member.registrationNumber
                 }}</span>
                 <app-card-printed-sign [printedAt]="item.member.cardPrintedAt" />
+                @if (showMissing) {
+                  <span class="member-missing-list">
+                    @for (field of missingFields(item.member); track field) {
+                      <span class="member-missing" data-testid="member-missing">{{
+                        'memberList.missing.label'
+                          | translate: { field: ('memberList.missing.' + field | translate) }
+                      }}</span>
+                    }
+                  </span>
+                }
               </span>
             </span>
           </th>
@@ -161,11 +208,24 @@
           <td z-table-cell class="capitalize">
             {{ formatDate(item.member.joinDate) }}
           </td>
+          <td z-table-cell data-testid="member-last-visit">
+            @if (item.member.lastVisit; as lastVisit) {
+              <span
+                [class.member-visit-warning]="isInactive(lastVisit)"
+                [attr.data-inactive]="isInactive(lastVisit)"
+                >{{ lastVisitText(lastVisit) }}</span
+              >
+            } @else {
+              <span class="member-visit-never">{{ 'memberList.visit.never' | translate }}</span>
+            }
+          </td>
           <td z-table-cell>
             <a
               [routerLink]="['/profil', item.member.registrationNumber]"
               class="font-medium text-primary dark:text-primary hover:underline mr-4"
-              >{{ 'table.viewProfil' | translate }}</a
+              >{{
+                (showMissing ? 'memberList.completeProfile' : 'table.viewProfil') | translate
+              }}</a
             >
             @if (auth.can('members.delete')) {
               <button

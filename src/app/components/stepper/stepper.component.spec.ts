@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { StepperComponent } from './stepper.component';
+import { ACTIVITY_LIMIT, sortRecurringActivities, StepperComponent } from './stepper.component';
 import { unitTestProviders } from '@/testing/unit-test-providers';
 import { Activity } from '@/app/interfaces/activity';
 import { CheckinService } from '@/app/services/checkin.service';
-import { NEVER } from 'rxjs';
+import { ActivityService } from '@/app/services/activity.service';
+import { NEVER, of } from 'rxjs';
 
 describe('Stepper', () => {
   let component: StepperComponent;
@@ -70,6 +71,81 @@ describe('Stepper', () => {
       expect(spy).toHaveBeenCalled();
     });
   });
+  describe('groups of activities (#207)', () => {
+    const now = new Date('2026-12-09T09:00:00Z');
+    const daysAgo = (days: number) =>
+      new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString() as unknown as Date;
+    const everyday = (id: number, days: number, checkinCount?: number) =>
+      ({
+        id,
+        name: `E${id}`,
+        isPeriodic: true,
+        dayOfWeek: 'everyday',
+        createdAt: daysAgo(days),
+        checkinCount,
+      }) as unknown as Activity;
+
+    it('puts the new activities first, newest first, then the most check-ins first', () => {
+      const list = [
+        everyday(1, 30, 10),
+        everyday(2, 3, 0),
+        everyday(3, 20, 300),
+        everyday(4, 0, 2),
+        everyday(5, 8, 300),
+        everyday(6, 40),
+      ];
+      // 4 and 2 are new. 5 and 3 have the same number of check-ins: 5 is newer.
+      expect(sortRecurringActivities(list, now).map(a => a.id)).toEqual([4, 2, 5, 3, 1, 6]);
+      expect(list.map(a => a.id)).toEqual([1, 2, 3, 4, 5, 6]);
+    });
+
+    it('counts an activity as new until 7 days after its creation', () => {
+      const list = [everyday(1, 7.01, 500), everyday(2, 6.99, 0)];
+      expect(sortRecurringActivities(list, now).map(a => a.id)).toEqual([2, 1]);
+    });
+
+    it('gets 50 activities and shows a group for today and a group for every day', () => {
+      const today = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+      const service = TestBed.inject(ActivityService);
+      const spy = spyOn(service, 'getAllActivity').and.returnValue(
+        of({
+          success: true,
+          message: '',
+          data: [
+            everyday(1, 30, 5),
+            { id: 2, name: 'Day', isPeriodic: true, dayOfWeek: today } as unknown as Activity,
+            everyday(3, 30, 9),
+          ],
+        }),
+      );
+      component.getActivities();
+      fixture.detectChanges();
+
+      expect(spy).toHaveBeenCalledWith(0, ACTIVITY_LIMIT);
+      expect(ACTIVITY_LIMIT).toBe(50);
+      const names = (testId: string) =>
+        Array.from(
+          fixture.nativeElement.querySelectorAll(
+            `[data-testid="${testId}"] .activity-tile-name-text`,
+          ) as NodeListOf<HTMLElement>,
+        ).map(element => element.textContent?.trim());
+      expect(names('today-activities')).toEqual(['Day']);
+      expect(names('recurring-activities')).toEqual(['E3', 'E1']);
+    });
+
+    it('hides a group that has no activity', () => {
+      spyOn(TestBed.inject(ActivityService), 'getAllActivity').and.returnValue(
+        of({ success: true, message: '', data: [everyday(1, 30, 5)] }),
+      );
+      component.getActivities();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid="today-activities"]')).toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="recurring-activities"]'),
+      ).not.toBeNull();
+    });
+  });
+
   for (const end of ['12:00', '18:00', '16:00']) {
     const hour = Number(end.slice(0, 2));
 

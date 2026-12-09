@@ -620,6 +620,8 @@
   "checkin": {
     "step": "Étape",
     "chooseActivities": "CHOISIR LES ACTIVITÉS",
+    "today": "AUJOURD'HUI",
+    "recurringActivities": "ACTIVITÉS RÉCURRENTES",
     "leavingTime": "HEURE DE DÉPART",
     "scanBadge": "SCANNER LE BADGE",
     "welcome": "BIENVENUE",

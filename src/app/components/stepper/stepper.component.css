@@ -109,23 +109,79 @@
 }
 
 /*
- * Every activity tile has the same width, whatever the length of its name
- * (stem-acm/ACM-Frontend#197). 192px is tuned for iPads in portrait, where the
- * stepper panel leaves the viewport width minus 96px (16px margin + 32px padding
- * on each side): 3 tiles per row from the iPad mini (744px: 648px left, 3 tiles
- * take 624px) to the iPad Pro 11" (834px: 738px left, 4 tiles would take 840px),
- * and 4 on the iPad Pro 12.9" (1024px). The 900px max-width caps larger screens
- * at 4 tiles per row (840px).
+ * Step 1 has two groups: the activities of today, then the activities of every day
+ * (stem-acm/ACM-Frontend#207). Each group scrolls alone when its list is too long, so the
+ * title of the step and the titles of the groups stay on the screen.
  */
-.activities-grid {
-  --activity-tile-width: 192px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, var(--activity-tile-width));
-  justify-content: center;
-  gap: 24px;
+.activity-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   width: 100%;
   max-width: 900px;
   margin: 0 auto;
+  /*
+   * The groups end at the bottom of the screen. 420px is what the page has around them on
+   * an iPad: 318px above (the header, the step label, the title of the step) and 97px
+   * below (the padding of the panel and the margin of the page).
+   */
+  max-height: calc(100dvh - 420px);
+  min-height: 420px;
+}
+
+.activity-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 0 0 auto;
+}
+
+/* The activities of every day take the room that is left. */
+.activity-group--recurring {
+  flex: 1 1 auto;
+}
+
+.activity-group-title {
+  margin: 0;
+  color: #173f87;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-align: left;
+}
+
+/*
+ * Every activity tile has the same width, whatever the length of its name
+ * (stem-acm/ACM-Frontend#197). 4 tiles per row on an iPad in portrait and on larger
+ * screens, where the 900px max-width caps the grid. Fewer on a phone.
+ */
+.activities-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: start;
+  gap: 14px;
+  width: 100%;
+  /* Room for the hover scale and for the Christmas star, which leave the tile. */
+  padding: 14px 14px 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* About 2 rows of tiles, then the group scrolls. */
+.activities-grid--today {
+  max-height: 440px;
+}
+
+.activities-grid--recurring {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.activity-tile-emoji {
+  aspect-ratio: 4 / 3;
+  font-size: 3.5rem;
+  line-height: 1;
 }
 
 /* The grid needs a definite width to know how many 192px columns fit. */
@@ -151,8 +207,9 @@
  */
 .activity-tile-name {
   width: 100%;
-  height: calc(3 * 1.5rem);
-  line-height: 1.5rem;
+  height: calc(3 * 1.25rem);
+  line-height: 1.25rem;
+  margin-top: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -532,14 +589,9 @@
     margin-top: 40px;
   }
 
-  /* Phones: 2 tiles per row, narrower than 192px when needed, never overflowing. */
+  /* Phones: 2 tiles per row. */
   .activities-grid {
-    grid-template-columns: repeat(2, minmax(0, var(--activity-tile-width)));
-    gap: 16px;
-  }
-
-  .activity-tile-emoji {
-    font-size: 4rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .step-circle {

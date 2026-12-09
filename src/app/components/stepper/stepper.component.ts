@@ -37,6 +37,29 @@ import { StarComponent } from '../christmas/star.component';
 import { StarBurstComponent } from '../christmas/star-burst.component';
 import { SantaBeanieComponent } from '../christmas/santa-beanie.component';
 
+/** The check-in page gets this number of activities: more than a centre has (#206). */
+export const ACTIVITY_LIMIT = 50;
+
+/** An activity is new during this number of days after its creation. */
+export const NEW_ACTIVITY_DAYS = 7;
+
+/**
+ * The order of the activities of every day (#207). The new activities come first, newest
+ * first: members see what the centre just added. Then the other activities, the one with
+ * the most check-ins first, and the newest first when two have the same number.
+ */
+export function sortRecurringActivities(activities: Activity[], now = new Date()): Activity[] {
+  const created = (activity: Activity) =>
+    activity.createdAt ? new Date(activity.createdAt).getTime() : 0;
+  const newFrom = now.getTime() - NEW_ACTIVITY_DAYS * 24 * 60 * 60 * 1000;
+  const isNew = (activity: Activity) => created(activity) >= newFrom;
+  return [...activities].sort((a, b) => {
+    if (isNew(a) !== isNew(b)) return isNew(a) ? -1 : 1;
+    if (isNew(a)) return created(b) - created(a);
+    return (b.checkinCount ?? 0) - (a.checkinCount ?? 0) || created(b) - created(a);
+  });
+}
+
 interface ActivityToDisplay {
   id: number;
   name: string;
@@ -120,7 +143,21 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
   private activitySubscription?: Subscription;
 
+  /** Every activity that the page shows: the two groups together. */
   activities: Activity[] = [];
+  /** The activities of this day of the week and the dated activities that include today. */
+  todayActivities: Activity[] = [];
+  /** The activities of every day, in the order of `sortRecurringActivities`. */
+  recurringActivities: Activity[] = [];
+
+  /** Keeps the list and puts each activity in its group (#207). */
+  private setActivities(activities: Activity[]) {
+    this.activities = activities;
+    this.todayActivities = activities.filter(activity => activity.dayOfWeek !== 'everyday');
+    this.recurringActivities = sortRecurringActivities(
+      activities.filter(activity => activity.dayOfWeek === 'everyday'),
+    );
+  }
   finalActivities: ActivityToDisplay[] = [];
 
   selectedTime = { hour: 18, minute: 0 };
@@ -233,7 +270,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
         // Handle 'everyday' activities separately - add them directly
         if (newActivity.dayOfWeek === 'everyday') {
-          this.activities = [...this.activities, newActivity];
+          this.setActivities([...this.activities, newActivity]);
           console.log('[Stepper] Added everyday activity:', newActivity);
           return;
         }
@@ -243,7 +280,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
         // Only add if the filter returned the activity
         if (filteredActivities.length > 0) {
-          this.activities = [...this.activities, ...filteredActivities];
+          this.setActivities([...this.activities, ...filteredActivities]);
           console.log('[Stepper] Updated activities list:', this.activities);
         } else {
           console.log('[Stepper] Activity filtered out for today:', newActivity);
@@ -258,27 +295,29 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   getActivities() {
     this.loading = true;
 
-    this.activityService.getAllActivity().subscribe((result: HttpResult<Activity[]>) => {
-      if (result.success) {
-        // Separate everyday activities
-        const everydayActivities = result.data.filter(
-          activity => activity.dayOfWeek === 'everyday',
-        );
+    this.activityService
+      .getAllActivity(0, ACTIVITY_LIMIT)
+      .subscribe((result: HttpResult<Activity[]>) => {
+        if (result.success) {
+          // Separate everyday activities
+          const everydayActivities = result.data.filter(
+            activity => activity.dayOfWeek === 'everyday',
+          );
 
-        // Filter activities for today (excluding everyday ones)
-        const todayActivities = this.filterActivitiesByCurrentDay(
-          result.data.filter(activity => activity.dayOfWeek !== 'everyday'),
-        );
+          // Filter activities for today (excluding everyday ones)
+          const todayActivities = this.filterActivitiesByCurrentDay(
+            result.data.filter(activity => activity.dayOfWeek !== 'everyday'),
+          );
 
-        // Combine both lists
-        this.activities = [...everydayActivities, ...todayActivities];
-        this.pickStarActivity();
+          // Combine both lists
+          this.setActivities([...everydayActivities, ...todayActivities]);
+          this.pickStarActivity();
 
-        this.loading = false;
-      } else {
-        this.toastService.showToast(result.message || 'Failed to get activties');
-      }
-    });
+          this.loading = false;
+        } else {
+          this.toastService.showToast(result.message || 'Failed to get activties');
+        }
+      });
   }
 
   /** The activities of today, in the time zone of the app. */

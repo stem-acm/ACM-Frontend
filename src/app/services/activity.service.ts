@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { environment } from '@/environments/environment';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { HttpResult } from '@/app/types/httpResult';
 import { Activity } from '@/app/interfaces/activity';
+import { BACKGROUND_REQUEST } from './member-photo.service';
 
 @Injectable({
   providedIn: 'root',
@@ -27,10 +28,15 @@ export class ActivityService {
   /**
    * A page of the list of the check-in page: only the activities of today, in the order of
    * the check-in page. The server filters and sorts them (stem-acm/ACM-Backend#93).
+   *
+   * The request does not use the HTTP cache: the list changes when a different device adds
+   * an activity, and the check-in page then asks for it again. It shows no spinner: the
+   * check-in page has its own loading state.
    */
   getTodayActivities(offset: number, limit: number) {
     return this.http.get<HttpResult<Activity[]>>(
       `${this.URL}/activities?today=true&offset=${offset}&limit=${limit}`,
+      { context: new HttpContext().set(BACKGROUND_REQUEST, true) },
     );
   }
 

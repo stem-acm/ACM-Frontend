@@ -771,5 +771,88 @@
       },
       "clear": "Effacer"
     }
+  },
+  "home": {
+    "summary": {
+      "inRoom": {
+        "one": "{{count}} membre",
+        "other": "{{count}} membres"
+      },
+      "inRoomNow": "dans la salle en ce moment",
+      "visits": {
+        "one": "{{count}} visite aujourd'hui",
+        "other": "{{count}} visites aujourd'hui"
+      },
+      "activities": {
+        "one": "{{count}} activité aujourd'hui",
+        "other": "{{count}} activités aujourd'hui"
+      }
+    },
+    "date": "{{weekday}} {{day}} {{month}}",
+    "months": [
+      "janvier",
+      "février",
+      "mars",
+      "avril",
+      "mai",
+      "juin",
+      "juillet",
+      "août",
+      "septembre",
+      "octobre",
+      "novembre",
+      "décembre"
+    ],
+    "newMember": "Nouveau membre",
+    "newLoan": "Nouvel emprunt",
+    "attention": "À traiter",
+    "overdue": {
+      "title": "Livres en retard",
+      "oldest": {
+        "one": "Le plus ancien a {{count}} jour de retard",
+        "other": "Le plus ancien a {{count}} jours de retard"
+      },
+      "none": "Aucun livre en retard",
+      "link": "Voir les emprunts"
+    },
+    "print": {
+      "title": "Cartes à imprimer",
+      "detail": "Profils complets sans carte",
+      "link": "Imprimer les cartes"
+    },
+    "complete": {
+      "title": "Profils à compléter",
+      "detail": "Un champ de la carte est vide",
+      "link": "Les compléter"
+    },
+    "activities": {
+      "title": "Activités du jour ({{count}})",
+      "showAll": "Tout afficher ({{count}})",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "ended": {
+        "one": "{{count}} activité terminée",
+        "other": "{{count}} activités terminées"
+      },
+      "later": {
+        "one": "{{count}} autre activité plus tard",
+        "other": "{{count}} autres activités plus tard"
+      },
+      "checkins": {
+        "one": "{{count}} entrée",
+        "other": "{{count}} entrées"
+      },
+      "status": {
+        "ended": "Terminée",
+        "now": "En cours",
+        "next": "Suivante",
+        "later": "Plus tard"
+      },
+      "empty": "Aucune activité aujourd'hui."
+    },
+    "room": {
+      "title": "Membres dans la salle ({{count}})",
+      "allCheckins": "Toutes les entrées du jour"
+    }
   }
 }

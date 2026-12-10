@@ -8,11 +8,13 @@ import { Member } from '@/app/interfaces/member';
 import { BookLoanService } from '@/app/services/book-loan.service';
 import { AuthService } from '@/app/services/auth.service';
 import { BooksComponent } from './books.component';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
 describe('BooksComponent', () => {
   let component: BooksComponent;
   let fixture: ComponentFixture<BooksComponent>;
   let getAll: jasmine.Spy;
+  const route = { snapshot: { queryParamMap: convertToParamMap({}) } };
 
   const loan: BookLoan = {
     User: {
@@ -56,6 +58,7 @@ describe('BooksComponent', () => {
           },
         },
         { provide: AuthService, useValue: { can: () => true } },
+        { provide: ActivatedRoute, useValue: route },
       ],
     }).compileComponents();
 
@@ -66,6 +69,20 @@ describe('BooksComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('selects the status of ?status= (link of the home page)', () => {
+    route.snapshot.queryParamMap = convertToParamMap({ status: 'overdue' });
+    const overdue = TestBed.createComponent(BooksComponent);
+    overdue.detectChanges();
+    expect(overdue.componentInstance.selectedStatus).toBe('overdue');
+    expect(getAll).toHaveBeenCalledWith(0, 25, '', 'overdue', 'createdAt', 'desc');
+
+    route.snapshot.queryParamMap = convertToParamMap({ status: 'lost' });
+    const unknown = TestBed.createComponent(BooksComponent);
+    unknown.detectChanges();
+    expect(unknown.componentInstance.selectedStatus).toBe('all');
+    route.snapshot.queryParamMap = convertToParamMap({});
   });
 
   it('opens and closes the add dialog', () => {

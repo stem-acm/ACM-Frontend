@@ -5,11 +5,14 @@ import { AddBookLoanComponent } from '@/app/components/add-book-loan/add-book-lo
 import { TableBookLoansComponent } from '@/app/components/table-book-loans/table-book-loans.component';
 import { BookLoan } from '@/app/interfaces/book-loan';
 import { BookLoanService, BookLoanStatusFilter } from '@/app/services/book-loan.service';
+
+const BOOK_LOAN_STATUSES: BookLoanStatusFilter[] = ['all', 'active', 'overdue', 'returned'];
 import { AuthService } from '@/app/services/auth.service';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardInputComponent } from '@/shared/components/input';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 
@@ -39,6 +42,7 @@ export class BooksComponent implements OnInit {
   readonly tableSort = new TableSort();
   private readonly bookLoanService = inject(BookLoanService);
   readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly today = this.formatDate(new Date());
   loans: BookLoan[] = [];
@@ -72,6 +76,9 @@ export class BooksComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // `?status=overdue` opens the overdue loans (link of the home page).
+    const status = this.route.snapshot.queryParamMap.get('status') as BookLoanStatusFilter | null;
+    if (status && BOOK_LOAN_STATUSES.includes(status)) this.selectedStatus = status;
     this.searchSubject.pipe(debounceTime(500), distinctUntilChanged()).subscribe(value => {
       this.searchWord = value;
       this.currentPage = 1;

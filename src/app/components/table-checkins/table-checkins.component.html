@@ -18,7 +18,19 @@
             [alt]="item.Member?.firstName"
           />
           <div>
-            <strong>{{ item.Member | memberName: 'list' }}</strong>
+            @if (memberLinks && item.Member?.registrationNumber) {
+              <strong
+                ><a
+                  class="acm-member-link"
+                  [routerLink]="['/profil', item.Member?.registrationNumber]"
+                  target="_blank"
+                  rel="noopener"
+                  >{{ item.Member | memberName: 'list' }}</a
+                ></strong
+              >
+            } @else {
+              <strong>{{ item.Member | memberName: 'list' }}</strong>
+            }
             <span>{{ item.Member?.registrationNumber }}</span>
           </div>
           @if (isInRoom(item)) {
@@ -91,7 +103,17 @@
             </div>
             <div class="ps-3">
               <div class="text-base font-semibold flex items-center gap-2">
-                {{ item?.Member | memberName: 'list' }}
+                @if (memberLinks && item.Member?.registrationNumber) {
+                  <a
+                    class="acm-member-link"
+                    [routerLink]="['/profil', item.Member?.registrationNumber]"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ item.Member | memberName: 'list' }}</a
+                  >
+                } @else {
+                  {{ item?.Member | memberName: 'list' }}
+                }
                 <!-- @if (isInRoom(item)) {
                 <span class="w-2 h-2 bg-green-500 rounded-full"></span>
               } -->

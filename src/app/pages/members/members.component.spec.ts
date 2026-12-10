@@ -12,12 +12,13 @@ import { AppComponent } from '@/app/app.component';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { HttpResult } from '@/app/types/httpResult';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
 import { Member } from '@/app/interfaces/member';
 
 describe('MembersComponent', () => {
   let component: MembersComponent;
   let fixture: ComponentFixture<MembersComponent>;
+  let queryParams: ParamMap = convertToParamMap({});
 
   const mockMemberService = {
     getMembersPage: (_query: MemberPageQuery): Observable<HttpResult<Member[]>> =>
@@ -63,6 +64,9 @@ describe('MembersComponent', () => {
           provide: ActivatedRoute,
           useValue: {
             params: of({}),
+            get snapshot() {
+              return { queryParamMap: queryParams };
+            },
           },
         },
       ],
@@ -75,6 +79,21 @@ describe('MembersComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('opens the work queue of ?tab= (links of the home page) and ignores an unknown tab', () => {
+    const getPage = spyOn(mockMemberService, 'getMembersPage').and.callThrough();
+    queryParams = convertToParamMap({ tab: 'complete' });
+    const opened = TestBed.createComponent(MembersComponent);
+    opened.detectChanges();
+    expect(opened.componentInstance.tab).toBe('complete');
+    expect(getPage.calls.mostRecent().args[0].tab).toBe('complete');
+
+    queryParams = convertToParamMap({ tab: 'other' });
+    const unknown = TestBed.createComponent(MembersComponent);
+    unknown.detectChanges();
+    expect(unknown.componentInstance.tab).toBe('all');
+    queryParams = convertToParamMap({});
   });
 
   /** A members API that returns only the requested page, like the backend. */

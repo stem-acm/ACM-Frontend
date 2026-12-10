@@ -31,21 +31,23 @@ function checkinRow(page: Page, checkin: Checkin) {
 }
 
 test.describe('F2 Dashboard', () => {
-  test('F2.1 statistic cards show the member and activity totals of the API', async ({
+  test('F2.1 the attention cards show the overdue loans and the member work queues of the API', async ({
     page,
     api,
   }) => {
-    const members = await api.getPage<Member>('members?limit=1');
-    const activities = await api.getPage<Activity>('activities?limit=1');
+    const data = await api.get<{
+      overdueLoans: { count: number };
+      cardsToPrint: number;
+      profilesToComplete: number;
+    }>('dashboard');
 
     await page.goto('/');
 
-    await expect(page.getByRole('link', { name: 'Members', exact: false })).toHaveAccessibleName(
-      new RegExp(`^\\s*${members.pagination.total}\\s+Members\\s*$`),
-    );
-    await expect(page.getByRole('link', { name: 'Activities', exact: false })).toHaveAccessibleName(
-      new RegExp(`^\\s*${activities.pagination.total}\\s+Activities\\s*$`),
-    );
+    const card = (title: string) => page.getByRole('link').filter({ hasText: title });
+    await expect(card('Overdue books')).toContainText(String(data.overdueLoans.count));
+    await expect(card('Cards to print')).toContainText(String(data.cardsToPrint));
+    await expect(card('Profiles to complete')).toContainText(String(data.profilesToComplete));
+    await expect(page.getByRole('img', { name: 'Needs your attention' })).toBeVisible();
   });
 
   test('F2.2 the daily check-ins table lists the requested day with member and activity', async ({
@@ -96,17 +98,20 @@ test.describe('F2 Dashboard', () => {
     }
   });
 
-  test('F2.3 the member card links to /members and the activity card links to /activity', async ({
+  test('F2.3 the attention cards open the overdue loans and the member work queues', async ({
     page,
   }) => {
     await page.goto('/');
-
-    await page.getByRole('link', { name: 'Members', exact: false }).click();
-    await expect(page).toHaveURL(`${BASE_URL}/members`);
+    await page.getByRole('link').filter({ hasText: 'Overdue books' }).click();
+    await expect(page).toHaveURL(`${BASE_URL}/book?status=overdue`);
 
     await page.goto('/');
-    await page.getByRole('link', { name: 'Activities', exact: false }).click();
-    await expect(page).toHaveURL(`${BASE_URL}/activity`);
+    await page.getByRole('link').filter({ hasText: 'Cards to print' }).click();
+    await expect(page).toHaveURL(`${BASE_URL}/members?tab=print`);
+
+    await page.goto('/');
+    await page.getByRole('link').filter({ hasText: 'Profiles to complete' }).click();
+    await expect(page).toHaveURL(`${BASE_URL}/members?tab=complete`);
   });
 
   test('F2.4 a check-in created through the API while the page is open appears without reload', async ({

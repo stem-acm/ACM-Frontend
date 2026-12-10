@@ -17,6 +17,7 @@ import {
   MemberSortColumn,
   TableMembersComponent,
 } from '@/app/components/table-members/table-members.component';
+import { ActivatedRoute } from '@angular/router';
 import {
   MEMBER_JOINED,
   MEMBER_LAST_VISIT,
@@ -27,6 +28,7 @@ import {
   MemberPageQuery,
   MemberService,
   MemberSortKey,
+  MEMBER_TABS,
   MemberTab,
 } from '@/app/services/member.service';
 import { HttpResult } from '@/app/types/httpResult';
@@ -140,6 +142,7 @@ export class MembersComponent implements OnInit {
   private app = inject(AppComponent);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
 
   constructor() {
     this.pageRequests
@@ -161,6 +164,9 @@ export class MembersComponent implements OnInit {
   }
 
   ngOnInit() {
+    // `?tab=print|complete` opens a work queue (links of the home page).
+    const tab = this.route.snapshot.queryParamMap.get('tab') as MemberTab | null;
+    if (tab && MEMBER_TABS.includes(tab) && this.tabs.includes(tab)) this.tab = tab;
     this.getMemberList();
     this.getStudyPlacesList();
     this.searchSubject.pipe(debounceTime(500), distinctUntilChanged()).subscribe(value => {

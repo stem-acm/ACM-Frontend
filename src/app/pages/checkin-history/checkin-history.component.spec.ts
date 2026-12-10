@@ -2,15 +2,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CheckinHistoryComponent } from './checkin-history.component';
 import { unitTestProviders } from '@/testing/unit-test-providers';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
 describe('CheckinHistoryComponent', () => {
   let component: CheckinHistoryComponent;
   let fixture: ComponentFixture<CheckinHistoryComponent>;
+  const route = { snapshot: { queryParamMap: convertToParamMap({}) } };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CheckinHistoryComponent],
-      providers: unitTestProviders,
+      providers: [...unitTestProviders, { provide: ActivatedRoute, useValue: route }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CheckinHistoryComponent);
@@ -20,6 +22,20 @@ describe('CheckinHistoryComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('shows one day for ?date= (link of the home page) and ignores a bad date', () => {
+    route.snapshot.queryParamMap = convertToParamMap({ date: '2026-12-10' });
+    const day = TestBed.createComponent(CheckinHistoryComponent);
+    day.detectChanges();
+    expect(day.componentInstance.startDate).toBe('2026-12-10');
+    expect(day.componentInstance.endDate).toBe('2026-12-10');
+
+    route.snapshot.queryParamMap = convertToParamMap({ date: 'today' });
+    const bad = TestBed.createComponent(CheckinHistoryComponent);
+    bad.detectChanges();
+    expect(bad.componentInstance.startDate).toBe('');
+    route.snapshot.queryParamMap = convertToParamMap({});
   });
 
   function renderSummary(total: number): HTMLElement {

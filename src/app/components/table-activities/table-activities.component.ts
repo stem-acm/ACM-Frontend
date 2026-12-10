@@ -35,6 +35,8 @@ export class TableActivitiesComponent {
   @Input() data: Activity[] = [];
   @Output() editClicked = new EventEmitter<Activity>();
   @Output() activityDeleted = new EventEmitter<void>();
+  /** An activity was activated or deactivated (#204). */
+  @Output() activityStatusChanged = new EventEmitter<Activity>();
 
   private translateService = inject(TranslateService);
   private activityService = inject(ActivityService);
@@ -42,15 +44,68 @@ export class TableActivitiesComponent {
 
   showDeleteModal = false;
   activityToDeleteId: number | null = null;
+  /** The activity of the delete modal, which can be deactivated instead (#204). */
+  activityToDelete: Activity | null = null;
   deleteTitle = '';
   deleteMessage = '';
+  /** The id of the activity whose status is being changed: its button waits for the API. */
+  togglingId: number | null = null;
 
   updateMember(activity: Activity) {
     this.editClicked.emit(activity);
   }
 
+  /**
+   * Activates or deactivates an activity (#204). The row shows the new status when the API
+   * accepts it; the check-ins of the activity are kept either way.
+   */
+  toggleActive(activity: Activity, done?: () => void) {
+    if (!activity.id || this.togglingId !== null || !this.auth.can('activities.update')) return;
+    const isActive = !this.isActive(activity);
+    this.togglingId = activity.id;
+    this.activityService.setActivityActive(activity.id, isActive).subscribe({
+      next: (result: HttpResult<Activity>) => {
+        this.togglingId = null;
+        if (!result.success) {
+          this.toastService.showToast(
+            result.message || this.translateService.instant('activityStatus.toggleFailed'),
+          );
+          return;
+        }
+        activity.isActive = result.data?.isActive ?? isActive;
+        this.toastService.showToast(
+          this.translateService.instant(
+            activity.isActive ? 'activityStatus.activated' : 'activityStatus.deactivated',
+            { name: activity.name },
+          ),
+        );
+        this.activityStatusChanged.emit(activity);
+        done?.();
+      },
+      error: error => {
+        this.togglingId = null;
+        this.toastService.showToast(
+          error.error?.message || this.translateService.instant('activityStatus.toggleFailed'),
+        );
+      },
+    });
+  }
+
+  /** An activity from an API without the status is active. */
+  isActive(activity: Activity): boolean {
+    return activity.isActive !== false;
+  }
+
+  /** From the delete modal: keeps the activity and its check-ins, and deactivates it. */
+  deactivateInstead() {
+    const activity = this.activityToDelete;
+    if (!activity) return;
+    this.toggleActive(activity, () => this.cancelDelete());
+  }
+
   onDeleteClick(activity: Activity) {
     this.activityToDeleteId = activity.id!;
+    this.activityToDelete = activity;
     this.deleteTitle = this.translateService.instant('alert.deleteTitle');
     this.deleteMessage = this.translateService.instant('alert.deleteMessage', {
       name: activity.name,
@@ -66,6 +121,7 @@ export class TableActivitiesComponent {
   cancelDelete() {
     this.showDeleteModal = false;
     this.activityToDeleteId = null;
+    this.activityToDelete = null;
   }
 
   confirmDelete() {

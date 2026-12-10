@@ -431,4 +431,30 @@ test.describe('F8 Check-in history', () => {
       await cleanup(api, scene);
     }
   });
+
+  test('F8.9 the check-ins of an inactive activity stay listed and its filter stays selectable (#204)', async ({
+    page,
+    api,
+  }) => {
+    const scene = await createScene(api, 'Inactivehistory');
+    try {
+      await api.seedCheckin(
+        scene.member.registrationNumber,
+        scene.activity.id,
+        eat('2020-03-03', '09:15'),
+        eat('2020-03-03', '11:40'),
+      );
+      await api.setActivityActive(scene.activity.id, false);
+
+      await page.goto('/checkin-history');
+      await page.getByLabel('Filter by activity').selectOption({ label: scene.activity.name });
+
+      await expect(memberRows(page, scene.member)).toHaveCount(1);
+      await expect(memberRows(page, scene.member).getByRole('cell').nth(2)).toHaveText(
+        scene.activity.name,
+      );
+    } finally {
+      await cleanup(api, scene);
+    }
+  });
 });

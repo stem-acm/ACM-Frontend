@@ -635,6 +635,22 @@
     "hoursZone": "Time zone: {{timezone}}",
     "noOpening": "No opening is scheduled."
   },
+  "activityStatus": {
+    "column": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activated": "{{name}} is active again: it is back on the check-in page.",
+    "deactivated": "{{name}} is deactivated: it no longer appears on the check-in page. Its check-ins are kept.",
+    "toggleFailed": "The status of the activity could not be changed.",
+    "deleteHint": "Deleting the activity also deletes all of its check-ins. To keep its history, deactivate it instead: it will no longer appear on the check-in page.",
+    "deactivateInstead": "Deactivate instead",
+    "formActive": "Active",
+    "formActiveHint": "An inactive activity does not appear on the check-in page.",
+    "inactiveCheckinTitle": "Activity unavailable",
+    "inactiveCheckinMessage": "This activity is no longer available. Please choose another one."
+  },
   "christmas": {
     "merry": "Merry Christmas / Tratry ny Noely",
     "greeting": "Merry Christmas from the ACM team / Tratry ny Noely avy amin'ny ekipan'ny ACM",

@@ -1,0 +1,36 @@
+/* An inactive activity stays in the list with its check-ins, greyed out (#204). */
+.acm-activity-row--inactive > * {
+  color: #6b7280;
+}
+.acm-activity-row--inactive .acm-person-cell span,
+.acm-activity-row--inactive .acm-person-cell div {
+  opacity: 0.6;
+}
+.acm-activity-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.acm-activity-status::before {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.acm-activity-status--active {
+  color: #17633a;
+  background: #e7f7ed;
+  border-color: #bee5cd;
+}
+.acm-activity-status--inactive {
+  color: #4b5563;
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}

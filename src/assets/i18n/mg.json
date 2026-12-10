@@ -635,6 +635,22 @@
     "hoursZone": "Faritry ny ora: {{timezone}}",
     "noOpening": "Tsy misy fotoana fisokafana voalahatra."
   },
+  "activityStatus": {
+    "column": "Sata",
+    "active": "Mandeha",
+    "inactive": "Tsy mandeha",
+    "activate": "Ampandehanina",
+    "deactivate": "Atsahatra",
+    "activated": "Mandeha indray {{name}}: miseho indray eo amin'ny pejy fisoratana anarana.",
+    "deactivated": "Natsahatra {{name}}: tsy miseho intsony eo amin'ny pejy fisoratana anarana. Voatahiry ny fisoratana anarana rehetra natao tamin'izy.",
+    "toggleFailed": "Tsy voaova ny satan'ny hetsika.",
+    "deleteHint": "Ny famafana ny hetsika dia mamafa koa ny fisoratana anarana rehetra natao tamin'izy. Raha te hitahiry ny tantarany ianao, atsaharo fotsiny izy: tsy hiseho intsony eo amin'ny pejy fisoratana anarana.",
+    "deactivateInstead": "Atsaharo fotsiny",
+    "formActive": "Mandeha",
+    "formActiveHint": "Tsy miseho eo amin'ny pejy fisoratana anarana ny hetsika tsy mandeha.",
+    "inactiveCheckinTitle": "Tsy azo atao ny hetsika",
+    "inactiveCheckinMessage": "Tsy misy intsony io hetsika io. Mifidiana hetsika hafa azafady."
+  },
   "christmas": {
     "merry": "Tratry ny Noely",
     "greeting": "Tratry ny Noely avy amin'ny ekipan'ny ACM",

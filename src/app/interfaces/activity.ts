@@ -20,6 +20,11 @@ export interface Activity {
   endDate?: string | null;
   startTime: string;
   endTime: string;
+  /**
+   * An inactive activity stays in the admin list with its check-ins, but the check-in page
+   * no longer offers it (#204). The API makes new activities active by default.
+   */
+  isActive: boolean;
   /** Number of check-ins of the activity. Only in the list of activities. */
   checkinCount?: number;
   createdBy?: number;

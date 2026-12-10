@@ -635,6 +635,22 @@
     "hoursZone": "Fuseau horaire : {{timezone}}",
     "noOpening": "Aucune ouverture n'est prévue."
   },
+  "activityStatus": {
+    "column": "Statut",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "activated": "{{name}} est de nouveau active : elle revient sur la page de pointage.",
+    "deactivated": "{{name}} est désactivée : elle n'apparaît plus sur la page de pointage. Ses pointages sont conservés.",
+    "toggleFailed": "Le statut de l'activité n'a pas pu être modifié.",
+    "deleteHint": "Supprimer l'activité supprime aussi tous ses pointages. Pour garder son historique, désactivez-la plutôt : elle n'apparaîtra plus sur la page de pointage.",
+    "deactivateInstead": "Désactiver plutôt",
+    "formActive": "Active",
+    "formActiveHint": "Une activité inactive n'apparaît pas sur la page de pointage.",
+    "inactiveCheckinTitle": "Activité indisponible",
+    "inactiveCheckinMessage": "Cette activité n'est plus disponible. Veuillez en choisir une autre."
+  },
   "christmas": {
     "merry": "Joyeux Noël",
     "greeting": "Joyeux Noël de la part de l'équipe ACM",

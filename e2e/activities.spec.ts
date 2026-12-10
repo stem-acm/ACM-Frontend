@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { Activity, ActivityInput, ApiHelper, uniqueSuffix } from './fixtures/api';
-import { expect, test } from './fixtures/test';
+import { expect, loginThroughUi, readAccounts, test } from './fixtures/test';
 
 /** Rows per page of the activities list (ActivityComponent.pageSize). */
 const PAGE_SIZE = 100;
@@ -110,7 +110,8 @@ async function expectRowValues(page: Page, values: ActivityInput) {
     values.endDate ?? 'N/A',
     values.startTime,
     values.endTime,
-    /Edit\s*Delete/,
+    values.isActive === false ? 'Inactive' : 'Active',
+    values.isActive === false ? /Edit\s*Activate\s*Delete/ : /Edit\s*Deactivate\s*Delete/,
   ]);
 }
 
@@ -280,6 +281,7 @@ test.describe('F6 Activities', () => {
       const stored = await findActivitiesByName(api, values.name);
       expect(stored).toHaveLength(1);
       expect(pickActivityInput(stored[0])).toEqual(values);
+      expect(stored[0].isActive, 'a new activity is active by default').toBe(true);
     } finally {
       await deleteActivitiesByName(api, values.name);
     }
@@ -386,5 +388,155 @@ test.describe('F6 Activities', () => {
         await api.deleteActivity(activity.id);
       }
     }
+  });
+
+  test.describe('active status (#204)', () => {
+    /** The Activate / Deactivate button of a row: "Activate" is also in "Deactivate". */
+    function statusButton(page: Page, name: string, label: 'Activate' | 'Deactivate') {
+      return activityRow(page, name).getByRole('button', { name: label, exact: true });
+    }
+
+    function statusBadge(page: Page, name: string, label: 'Active' | 'Inactive') {
+      return activityRow(page, name).getByText(label, { exact: true });
+    }
+
+    async function openRow(page: Page, name: string) {
+      await page.goto('/activity');
+      await searchBox(page).fill(name);
+      // Wait for the debounced reload, which would otherwise redraw the row.
+      await expect(showing(page, 1, 1, 1)).toBeVisible();
+      await expect(activityRow(page, name)).toHaveCount(1);
+    }
+
+    test('F6.6 deactivating an activity greys out its row and keeps its check-ins; activating it restores it', async ({
+      page,
+      api,
+    }) => {
+      const member = await api.createMember({ firstName: 'Pausedactivity' });
+      const activity = await api.createActivity({ name: `Pause ${uniqueSuffix()}` });
+      try {
+        const checkin = await api.seedCheckin(
+          member.registrationNumber,
+          activity.id,
+          new Date('2020-03-03T09:15:00+03:00'),
+        );
+        await openRow(page, activity.name);
+        await expect(statusBadge(page, activity.name, 'Active')).toBeVisible();
+        await expect(activityRow(page, activity.name)).not.toHaveClass(
+          /acm-activity-row--inactive/,
+        );
+
+        await statusButton(page, activity.name, 'Deactivate').click();
+
+        await expect(statusBadge(page, activity.name, 'Inactive')).toBeVisible();
+        await expect(activityRow(page, activity.name)).toHaveClass(/acm-activity-row--inactive/);
+        await expect(statusButton(page, activity.name, 'Activate')).toBeVisible();
+        await expect.poll(async () => (await api.getActivity(activity.id)).isActive).toBe(false);
+        expect(
+          (await api.getMemberCheckins(member.registrationNumber)).map(c => c.id),
+          'the check-ins of the activity are kept',
+        ).toEqual([checkin.id]);
+
+        // The inactive activity stays in the admin list.
+        await openRow(page, activity.name);
+        await expect(statusBadge(page, activity.name, 'Inactive')).toBeVisible();
+
+        await statusButton(page, activity.name, 'Activate').click();
+
+        await expect(statusBadge(page, activity.name, 'Active')).toBeVisible();
+        await expect(activityRow(page, activity.name)).not.toHaveClass(
+          /acm-activity-row--inactive/,
+        );
+        await expect.poll(async () => (await api.getActivity(activity.id)).isActive).toBe(true);
+      } finally {
+        await api.deleteMemberIfExists(member.registrationNumber);
+        await api.deleteActivityIfExists(activity.id);
+      }
+    });
+
+    test('F6.7 the delete confirmation suggests deactivating, which keeps the activity', async ({
+      page,
+      api,
+    }) => {
+      const activity = await api.createActivity({ name: `Keepme ${uniqueSuffix()}` });
+      try {
+        await openRow(page, activity.name);
+        await activityRow(page, activity.name).getByRole('button', { name: 'Delete' }).click();
+
+        const modal = deleteModal(page);
+        await expect(modal.getByText(/also deletes all of its check-ins/)).toBeVisible();
+        await modal.getByRole('button', { name: 'Deactivate instead' }).click();
+
+        await expect(page.getByRole('heading', { name: 'Delete Activity' })).toHaveCount(0);
+        await expect(statusBadge(page, activity.name, 'Inactive')).toBeVisible();
+        expect(await api.status(`activities/${activity.id}`)).toBe(200);
+        await expect.poll(async () => (await api.getActivity(activity.id)).isActive).toBe(false);
+
+        // An inactive activity is not offered to be deactivated again.
+        await activityRow(page, activity.name).getByRole('button', { name: 'Delete' }).click();
+        await expect(modal.getByText(/also deletes all of its check-ins/)).toBeVisible();
+        await expect(modal.getByRole('button', { name: 'Deactivate instead' })).toHaveCount(0);
+        await modal.getByRole('button', { name: 'Cancel' }).click();
+      } finally {
+        await api.deleteActivityIfExists(activity.id);
+      }
+    });
+
+    test('F6.8 the form creates an inactive activity when Active is unchecked', async ({
+      page,
+      api,
+    }) => {
+      const name = `Created inactive ${uniqueSuffix()}`;
+      try {
+        await page.goto('/activity');
+        await page.getByRole('button', { name: 'New Activity' }).click();
+        const form = activityForm(page, 'New Activity');
+        await expect(form.getByLabel('Active', { exact: true })).toBeChecked();
+        await fillActivityForm(page, 'New Activity', {
+          name,
+          description: 'Inactive from the start',
+          dayOfWeek: 'monday',
+          startTime: '09:00',
+          endTime: '10:00',
+        });
+        await form.getByLabel('Active', { exact: true }).uncheck();
+        await form.getByRole('button', { name: 'Add activity' }).click();
+        await expect(form).toBeHidden();
+
+        await searchBox(page).fill(name);
+        await expect(showing(page, 1, 1, 1)).toBeVisible();
+        await expect(statusBadge(page, name, 'Inactive')).toBeVisible();
+        const stored = await findActivitiesByName(api, name);
+        expect(stored).toHaveLength(1);
+        expect(stored[0].isActive).toBe(false);
+      } finally {
+        await deleteActivitiesByName(api, name);
+      }
+    });
+
+    test.describe('as a volunteer', () => {
+      // Signed out: the test signs in as the volunteer.
+      test.use({ storageState: { cookies: [], origins: [] } });
+
+      test('F6.9 Activate / Deactivate is hidden from a role without activities.update', async ({
+        page,
+        api,
+      }) => {
+        // The volunteer role views the activities but cannot update them by default.
+        const volunteer = readAccounts().volunteer;
+        const activity = await api.createActivity({ name: `Noupdate ${uniqueSuffix()}` });
+        try {
+          await page.goto('/auth');
+          await loginThroughUi(page, volunteer.username, volunteer.password);
+          await expect(page).not.toHaveURL(/\/auth/);
+          await openRow(page, activity.name);
+          await expect(statusBadge(page, activity.name, 'Active')).toBeVisible();
+          await expect(statusButton(page, activity.name, 'Deactivate')).toHaveCount(0);
+          await expect(statusButton(page, activity.name, 'Activate')).toHaveCount(0);
+        } finally {
+          await api.deleteActivityIfExists(activity.id);
+        }
+      });
+    });
   });
 });

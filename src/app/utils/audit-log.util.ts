@@ -53,6 +53,7 @@ export const AUDIT_FIELD_KEYS: Record<AuditLogEntity, Record<string, string>> = 
     emoji: 'forms.activityEmoji',
     isPeriodic: 'forms.periodic',
     dayOfWeek: 'forms.dayOfWeek',
+    isActive: 'activityStatus.column',
     startTime: 'forms.startTime',
     endTime: 'forms.endTime',
     startDate: 'forms.startDate',

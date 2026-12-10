@@ -1,12 +1,18 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
-import { ACTIVITIES_PER_PAGE, StepperComponent } from './stepper.component';
+import {
+  ACTIVITIES_PER_PAGE,
+  INACTIVE_ACTIVITY_MESSAGE,
+  StepperComponent,
+} from './stepper.component';
 import { unitTestProviders } from '@/testing/unit-test-providers';
 import { Activity } from '@/app/interfaces/activity';
 import { CheckinService } from '@/app/services/checkin.service';
+import { ToastService } from '@/app/services/toast.service';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ActivityService } from '@/app/services/activity.service';
-import { SseService } from '@/app/services/sse.service';
-import { NEVER, of, Subject } from 'rxjs';
+import { ActivityEvent, SseService } from '@/app/services/sse.service';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 
 describe('Stepper', () => {
   let component: StepperComponent;
@@ -150,7 +156,7 @@ describe('Stepper', () => {
     });
 
     it('asks the server for the list again when a new activity arrives', () => {
-      const events = new Subject<Activity>();
+      const events = new Subject<ActivityEvent>();
       spyOn(TestBed.inject(SseService), 'connectToActivities').and.returnValue(events);
       const spy = serve(10);
       component.subscribeToRealTimeActivities();
@@ -158,12 +164,126 @@ describe('Stepper', () => {
       fixture.detectChanges();
       spy.calls.reset();
 
-      events.next(activity(1));
+      events.next({ type: 'new-activity', activity: activity(1) });
       expect(spy).not.toHaveBeenCalled();
 
-      events.next(activity(99));
+      events.next({ type: 'new-activity', activity: activity(99) });
       expect(spy.calls.allArgs()).toEqual([[0, 10]]);
       expect(component.loading).toBeFalse();
+    });
+
+    describe('activation and deactivation (#204)', () => {
+      let events: Subject<ActivityEvent>;
+      const updated = (id: number, isActive: boolean) =>
+        events.next({ type: 'activity-updated', activity: { ...activity(id), isActive } });
+
+      beforeEach(() => {
+        events = new Subject<ActivityEvent>();
+        spyOn(TestBed.inject(SseService), 'connectToActivities').and.returnValue(events);
+        component.subscribeToRealTimeActivities();
+      });
+
+      it('takes a deactivated activity off the screen at once, then asks the server', () => {
+        const getToday = spyOn(TestBed.inject(ActivityService), 'getTodayActivities');
+        getToday.and.returnValue(
+          of({ success: true, message: '', data: [activity(1), activity(2), activity(3)] }),
+        );
+        component.getActivities();
+        fixture.detectChanges();
+        // The server has not answered yet when the tile leaves the screen.
+        getToday.and.returnValue(NEVER);
+        getToday.calls.reset();
+
+        updated(2, false);
+        fixture.detectChanges();
+
+        expect(tiles(element())).toEqual(['A1', 'A3']);
+        expect(component.total).toBe(2);
+        expect(getToday.calls.allArgs()).toEqual([[0, 10]]);
+        expect(component.loading).toBeFalse();
+      });
+
+      it('ignores the deactivation of an activity that it does not list', () => {
+        const spy = serve(3);
+        component.getActivities();
+        fixture.detectChanges();
+        spy.calls.reset();
+
+        updated(42, false);
+        expect(spy).not.toHaveBeenCalled();
+        expect(tiles(element())).toEqual(['A1', 'A2', 'A3']);
+      });
+
+      it('asks the server again when an activity is activated or changed', () => {
+        const spy = serve(3);
+        component.getActivities();
+        fixture.detectChanges();
+        spy.calls.reset();
+
+        updated(42, true);
+        expect(spy.calls.allArgs()).toEqual([[0, 10]]);
+        updated(1, true);
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect(component.loading).toBeFalse();
+      });
+
+      it('sends a member who chose the deactivated activity back to the list', () => {
+        serve(3);
+        component.getActivities();
+        component.selectedActivities = [activity(2)];
+        component.currentStep = 2;
+
+        updated(2, false);
+
+        expect(component.currentStep).toBe(1);
+        expect(component.selectedActivities).toEqual([]);
+        expect(component.showErrorModal).toBeTrue();
+        expect(component.errorTitle).toBe('activityStatus.inactiveCheckinTitle');
+        expect(component.errorMessage).toBe('activityStatus.inactiveCheckinMessage');
+      });
+
+      it('stays on the list when the chosen activity is deactivated before the next step', fakeAsync(() => {
+        serve(3);
+        component.getActivities();
+        component.toggleActivity(activity(2));
+        updated(2, false);
+        tick(500);
+        expect(component.currentStep).toBe(1);
+        expect(component.selectedActivities).toEqual([]);
+      }));
+
+      it('shows that the activity is inactive when the check-in gets a 409', () => {
+        const spy = serve(3);
+        component.getActivities();
+        fixture.detectChanges();
+        spy.calls.reset();
+        const toast = spyOn(TestBed.inject(ToastService), 'showToast');
+        spyOn(TestBed.inject(CheckinService), 'createCheckin').and.returnValue(
+          throwError(() => ({ status: 409, error: { message: INACTIVE_ACTIVITY_MESSAGE } })),
+        );
+        component.selectedActivities = [activity(2)];
+        component.currentStep = 3;
+
+        component.badgeScanned(JSON.stringify({ registrationNumber: 12, signature: 'sig' }));
+        fixture.detectChanges();
+
+        expect(component.showErrorModal).toBeTrue();
+        expect(component.errorTitle).toBe('activityStatus.inactiveCheckinTitle');
+        expect(component.errorMessage).toBe('activityStatus.inactiveCheckinMessage');
+        expect(toast).not.toHaveBeenCalled();
+        expect(component.currentStep).toBe(1);
+        expect(component.isSubmittingCheckin).toBeFalse();
+        // The list comes from the server again, without the inactive activity.
+        expect(spy).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('requests only the active activities of today', () => {
+      const http = TestBed.inject(HttpTestingController);
+      component.getActivities();
+      const requests = http.match(r => r.url.includes('/activities?today=true'));
+      expect(requests.length).toBeGreaterThan(0);
+      for (const request of requests) expect(request.request.url).toContain('isActive=true');
     });
 
     it('starts on the first page again after a check-in', () => {

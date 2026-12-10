@@ -146,6 +146,26 @@
       }}</label>
     </div>
 
+    <!-- Status (#204): an inactive activity is not offered on the check-in page. -->
+    <div class="mb-5">
+      <div class="flex items-center">
+        <input
+          type="checkbox"
+          id="isActive"
+          [(ngModel)]="activity.isActive"
+          name="isActive"
+          aria-describedby="isActive-hint"
+          class="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary/30 dark:focus:ring-primary/40 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+        />
+        <label for="isActive" class="ml-2 text-sm font-medium">{{
+          'activityStatus.formActive' | translate
+        }}</label>
+      </div>
+      <p id="isActive-hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        {{ 'activityStatus.formActiveHint' | translate }}
+      </p>
+    </div>
+
     @if (activity.isPeriodic) {
       <div class="mb-5">
         <label for="dayOfWeek" class="ml-2 text-sm font-medium"

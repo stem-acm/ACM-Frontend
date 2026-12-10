@@ -94,6 +94,8 @@ export interface ActivityInput {
   endTime: string;
   startDate: string | null;
   endDate: string | null;
+  /** Active by default in the API (stem-acm/ACM-Backend#92). */
+  isActive?: boolean;
 }
 
 export interface Activity extends Partial<Omit<ActivityInput, 'name'>> {
@@ -343,6 +345,11 @@ export class ApiHelper {
       endDate: null,
       ...overrides,
     });
+  }
+
+  /** Activates or deactivates an activity through PUT /api/activities/:id (#204). */
+  async setActivityActive(id: number, isActive: boolean): Promise<Activity> {
+    return this.put<Activity>(`activities/${id}`, { isActive });
   }
 
   /** Deletes a test activity (its check-ins go with it). Never a seeded one. */

@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AddActivityComponent } from './add-activity.component';
 import { unitTestProviders } from '@/testing/unit-test-providers';
+import { ActivityService } from '@/app/services/activity.service';
+import { NEVER } from 'rxjs';
 
 describe('AddActivityComponent', () => {
   let component: AddActivityComponent;
@@ -31,6 +33,7 @@ describe('AddActivityComponent', () => {
         dayOfWeek: 'tuesday',
         startTime: '09:00',
         endTime: '10:00',
+        isActive: true,
       };
       expect(component.checkValidation()).toBeTrue();
       component.activity.name += 'A';
@@ -55,6 +58,7 @@ describe('AddActivityComponent', () => {
       dayOfWeek: 'tuesday',
       startTime: '09:00',
       endTime: '10:00',
+      isActive: true,
     };
     component.ngOnInit();
     fixture.detectChanges();
@@ -74,5 +78,57 @@ describe('AddActivityComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#activity-name-length-error')).toBeNull();
     expect(component.checkValidation()).toBeTrue();
+  });
+
+  describe('Active toggle (#204)', () => {
+    const fill = () =>
+      Object.assign(component.activity, {
+        name: 'Robotics',
+        description: 'Description',
+        isPeriodic: true,
+        dayOfWeek: 'tuesday',
+        startTime: '09:00',
+        endTime: '10:00',
+      });
+    const checkbox = () => fixture.nativeElement.querySelector('#isActive') as HTMLInputElement;
+
+    it('is on by default for a new activity', async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(component.activity.isActive).toBeTrue();
+      expect(checkbox().checked).toBeTrue();
+    });
+
+    it('creates an inactive activity when it is turned off', () => {
+      const add = spyOn(TestBed.inject(ActivityService), 'addActivity').and.returnValue(NEVER);
+      fill();
+      component.activity.isActive = false;
+      component.saveActivity();
+      expect(add.calls.mostRecent().args[0].isActive).toBeFalse();
+    });
+
+    it('shows and keeps the status of the activity to update', async () => {
+      const update = spyOn(TestBed.inject(ActivityService), 'updateActivity').and.returnValue(
+        NEVER,
+      );
+      component.mode = 'update';
+      component.activityToUpdate = {
+        id: 5,
+        name: 'Robotics',
+        description: 'Description',
+        isPeriodic: true,
+        dayOfWeek: 'tuesday',
+        startTime: '09:00',
+        endTime: '10:00',
+        isActive: false,
+      };
+      component.ngOnInit();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(checkbox().checked).toBeFalse();
+      component.saveActivity();
+      expect(update.calls.mostRecent().args[0].isActive).toBeFalse();
+    });
   });
 });

@@ -23,9 +23,9 @@ import { Activity } from '@/app/interfaces/activity';
 import { ToastService } from '@/app/services/toast.service';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { Checkin } from '@/app/interfaces/checkin';
-import { SseService } from '@/app/services/sse.service';
+import { ActivityEvent, SseService } from '@/app/services/sse.service';
 import { Subscription } from 'rxjs';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ScheduleSlot } from '@/app/interfaces/checkin-schedule';
 import { halfDayEnd, zoneHourMinute, zoneTimeOfDay } from '@/app/utils/checkin-schedule.util';
 import { isChristmasSeason, isChristmasTime } from '@/app/utils/christmas.util';
@@ -33,6 +33,9 @@ import { PetalsComponent } from '../christmas/petals.component';
 import { StarComponent } from '../christmas/star.component';
 import { StarBurstComponent } from '../christmas/star-burst.component';
 import { SantaBeanieComponent } from '../christmas/santa-beanie.component';
+
+/** The message of the API when a check-in names an inactive activity (#204). */
+export const INACTIVE_ACTIVITY_MESSAGE = 'This activity is inactive';
 
 /**
  * A page of the carousel of step 1 holds this number of activities (#207). The page
@@ -120,6 +123,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   activityService = inject(ActivityService);
   private toastService = inject(ToastService);
   private sseService = inject(SseService);
+  private translate = inject(TranslateService);
 
   private activitySubscription?: Subscription;
 
@@ -280,17 +284,56 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
   subscribeToRealTimeActivities() {
     this.activitySubscription = this.sseService.connectToActivities().subscribe({
-      next: (newActivity: Activity) => {
-        console.log('[Stepper] Real-time activity received:', newActivity);
+      next: ({ type, activity }: ActivityEvent) => {
+        console.log(`[Stepper] Real-time ${type} received:`, activity);
 
+        if (type === 'activity-updated') {
+          this.onActivityUpdated(activity);
+          return;
+        }
         // The server filters and sorts the activities: ask it for the list again.
-        if (this.activities.some(a => a.id === newActivity.id)) return;
+        if (this.activities.some(a => a.id === activity.id)) return;
         this.getActivities(true);
       },
       error: error => {
         console.error('[Stepper] Error receiving real-time activity:', error);
       },
     });
+  }
+
+  /**
+   * An activity changed in the admin (#204). A deactivated one leaves the screen at once; an
+   * active one can be new for today, or have a new name or emoji. The server filters and
+   * sorts the list, so the page asks it for the list again in both cases.
+   */
+  onActivityUpdated(activity: Activity) {
+    if (activity.isActive === false) {
+      const listed = this.activities.some(a => a.id === activity.id);
+      const chosen = this.isActivitySelected(activity);
+      if (!listed && !chosen) return;
+      this.removeActivity(activity.id);
+      // A member who chose it before the scan starts again on the list of activities.
+      if (chosen && !this.isSubmittingCheckin && this.currentStep > 1 && this.currentStep < 4) {
+        this.showInactiveActivityError();
+        this.reset();
+      }
+    }
+    this.getActivities(true);
+  }
+
+  /** Takes an activity off the screen and off the selection, before the server answers. */
+  private removeActivity(id: number | undefined) {
+    if (id == null) return;
+    const listed = this.activities.some(a => a.id === id);
+    this.pages = this.pages.map(page => page && page.filter(a => a.id !== id));
+    if (listed) this.total = Math.max(0, this.total - 1);
+    this.selectedActivities = this.selectedActivities.filter(a => a.id !== id);
+  }
+
+  private showInactiveActivityError() {
+    this.errorTitle = this.translate.instant('activityStatus.inactiveCheckinTitle');
+    this.errorMessage = this.translate.instant('activityStatus.inactiveCheckinMessage');
+    this.showErrorModal = true;
   }
 
   /**
@@ -378,7 +421,8 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
       this.selectedActivities = [];
       this.selectedActivities.push(activity);
       setTimeout(() => {
-        this.nextStep();
+        // The activity can be deactivated during the delay (#204).
+        if (this.currentStep === 1 && this.isActivitySelected(activity)) this.nextStep();
       }, 500);
     }
   }
@@ -534,7 +578,14 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
         // usually put the payload in `error.error`
         const errorMsg = error.error?.message || error.message || 'Check-in failed';
 
-        if (
+        if (error.status === 409 && errorMsg === INACTIVE_ACTIVITY_MESSAGE) {
+          // The activity was deactivated after the list was loaded (#204).
+          this.showInactiveActivityError();
+          this.reset();
+          this.removeActivity(selectedActivity.id);
+          this.getActivities(true);
+          return;
+        } else if (
           errorMsg === 'Already scanned for this half day' ||
           errorMsg.includes('Already scanned')
         ) {

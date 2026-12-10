@@ -67,6 +67,20 @@ describe('TableActivitiesComponent', () => {
       expect(inactive.getAttribute('data-active')).toBe('false');
     });
 
+    it('shows the status pill right below the name, without a status column (#226)', () => {
+      show([activity(1, true)], []);
+      const [row] = rows();
+      const name = row.querySelector('th .acm-activity-name');
+
+      expect(name?.children[0].textContent?.trim()).toBe('A1');
+      expect(name?.children[1].classList).toContain('acm-activity-status');
+      expect(row.querySelectorAll('td .acm-activity-status').length).toBe(0);
+      const headers = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('thead th'),
+      ).map(th => th.textContent?.trim());
+      expect(headers).not.toContain('activityStatus.column');
+    });
+
     it('treats an activity without a status as active', () => {
       const { isActive: _isActive, ...withoutStatus } = activity(1, true);
       show([withoutStatus as Activity], []);

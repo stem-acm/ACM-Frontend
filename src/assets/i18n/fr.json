@@ -651,6 +651,22 @@
     "inactiveCheckinTitle": "Activité indisponible",
     "inactiveCheckinMessage": "Cette activité n'est plus disponible. Veuillez en choisir une autre."
   },
+  "activityFilters": {
+    "search": "Rechercher",
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "type": "Type",
+    "allTypes": "Tous les types",
+    "periodic": "Périodique",
+    "oneOff": "Ponctuelle",
+    "day": "Jour",
+    "allDays": "N'importe quel jour",
+    "period": "Période",
+    "allPeriods": "Toutes les périodes",
+    "current": "En cours",
+    "upcoming": "À venir",
+    "ended": "Terminée"
+  },
   "christmas": {
     "merry": "Joyeux Noël",
     "greeting": "Joyeux Noël de la part de l'équipe ACM",

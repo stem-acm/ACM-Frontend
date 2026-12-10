@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { environment } from '@/environments/environment';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { HttpResult } from '@/app/types/httpResult';
-import { Activity } from '@/app/interfaces/activity';
+import { Activity, ActivityFilters } from '@/app/interfaces/activity';
 import { BACKGROUND_REQUEST } from './member-photo.service';
 
 @Injectable({
@@ -19,13 +19,22 @@ export class ActivityService {
     search = '',
     sortBy: 'createdAt' | 'name' = 'createdAt',
     order: 'asc' | 'desc' = 'desc',
-    isActive?: boolean,
+    filters: ActivityFilters = {},
   ) {
-    // Without `isActive` the API returns active and inactive activities (#204).
-    const status = isActive === undefined ? '' : `&isActive=${isActive}`;
-    return this.http.get<HttpResult<Activity[]>>(
-      `${this.URL}/activities?offset=${offset}&limit=${limit}&search=${encodeURIComponent(search)}&sortBy=${sortBy}&order=${order}${status}`,
-    );
+    const params = new URLSearchParams({
+      offset: String(offset),
+      limit: String(limit),
+      search,
+      sortBy,
+      order,
+    });
+    // A filter left out is not sent: without `isActive` the API returns active and inactive
+    // activities (#204).
+    if (filters.isActive !== undefined) params.set('isActive', String(filters.isActive));
+    if (filters.isPeriodic !== undefined) params.set('isPeriodic', String(filters.isPeriodic));
+    if (filters.dayOfWeek) params.set('dayOfWeek', filters.dayOfWeek);
+    if (filters.period) params.set('period', filters.period);
+    return this.http.get<HttpResult<Activity[]>>(`${this.URL}/activities?${params}`);
   }
 
   /**

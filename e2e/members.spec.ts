@@ -65,7 +65,7 @@ function filterOption(page: Page, label: string) {
   return filtersPanel(page).getByRole('button', { name: new RegExp(`^${label}\\s+\\d+$`) });
 }
 
-/** A member whose profile is complete: the nine card fields are filled (it has a photo). */
+/** A member whose profile is complete: the eight card fields are filled (it has a photo). */
 function createCompleteMember(api: ApiHelper, overrides: Partial<MemberInput> = {}) {
   return api.createMemberWithPhoto(pngImage(), overrides);
 }
@@ -764,7 +764,7 @@ test.describe('F3 Members', () => {
       lastName: `${token}b`,
     });
     await api.markCardsPrinted([printed.registrationNumber]);
-    // No photo: the profile is incomplete. The other one has seven of the nine card fields empty.
+    // No photo: the profile is incomplete. The other one has six of the eight card fields empty.
     const noPhoto = await api.createMember({ firstName: 'Nophoto', lastName: `${token}c` });
     const noAddress = await api.createMember({
       firstName: 'Noaddress',
@@ -824,7 +824,6 @@ test.describe('F3 Members', () => {
       expect((await pills(noAddress)).map(text => text.trim())).toEqual([
         'Missing: photo',
         'Missing: title',
-        'Missing: join date',
         'Missing: phone number',
         'Missing: birth date',
         'Missing: birth place',

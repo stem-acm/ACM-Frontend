@@ -13,6 +13,7 @@ import { HttpResult } from '@/app/types/httpResult';
 import { TableActivitiesComponent } from '@/app/components/table-activities/table-activities.component';
 import { TableLoadingComponent } from '@/app/components/table-loading/table-loading.component';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
@@ -61,8 +62,11 @@ export class ActivityComponent implements OnInit {
 
   private activityService = inject(ActivityService);
   private app = inject(AppComponent);
+  private route = inject(ActivatedRoute);
 
   ngOnInit() {
+    // `?search=<name>` opens the list filtered on an activity (links of the home page).
+    this.searchWord = this.route.snapshot.queryParamMap.get('search')?.trim() ?? '';
     this.searchSubject.pipe(debounceTime(500), distinctUntilChanged()).subscribe(value => {
       this.searchWord = value;
       this.currentPage = 1;

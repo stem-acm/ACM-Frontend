@@ -106,6 +106,7 @@ describe('MemberCardViewerComponent', () => {
 
       expect(printSpy).toHaveBeenCalled();
       expect(frame?.isConnected).toBeTrue();
+      expect(frame?.contentDocument?.querySelector('base')?.href).toBe(document.baseURI);
 
       frame?.contentWindow?.dispatchEvent(new Event('afterprint'));
       expect(frame?.isConnected).toBeFalse();

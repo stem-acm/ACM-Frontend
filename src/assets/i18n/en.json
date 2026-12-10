@@ -771,5 +771,88 @@
       },
       "clear": "Clear"
     }
+  },
+  "home": {
+    "summary": {
+      "inRoom": {
+        "one": "{{count}} member",
+        "other": "{{count}} members"
+      },
+      "inRoomNow": "in the room now",
+      "visits": {
+        "one": "{{count}} visit today",
+        "other": "{{count}} visits today"
+      },
+      "activities": {
+        "one": "{{count}} activity today",
+        "other": "{{count}} activities today"
+      }
+    },
+    "date": "{{weekday}} {{day}} {{month}}",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "newMember": "New member",
+    "newLoan": "New loan",
+    "attention": "Needs your attention",
+    "overdue": {
+      "title": "Overdue books",
+      "oldest": {
+        "one": "The oldest is {{count}} day late",
+        "other": "The oldest is {{count}} days late"
+      },
+      "none": "No book is late",
+      "link": "See the loans"
+    },
+    "print": {
+      "title": "Cards to print",
+      "detail": "Complete profiles with no card",
+      "link": "Print the cards"
+    },
+    "complete": {
+      "title": "Profiles to complete",
+      "detail": "A card field is empty",
+      "link": "Complete them"
+    },
+    "activities": {
+      "title": "Today's activities ({{count}})",
+      "showAll": "Show all {{count}}",
+      "show": "Show",
+      "hide": "Hide",
+      "ended": {
+        "one": "{{count}} activity ended",
+        "other": "{{count}} activities ended"
+      },
+      "later": {
+        "one": "{{count}} more activity later",
+        "other": "{{count}} more activities later"
+      },
+      "checkins": {
+        "one": "{{count}} check-in",
+        "other": "{{count}} check-ins"
+      },
+      "status": {
+        "ended": "Ended",
+        "now": "Now",
+        "next": "Next",
+        "later": "Later"
+      },
+      "empty": "No activity today."
+    },
+    "room": {
+      "title": "Members in the room ({{count}})",
+      "allCheckins": "All of today's check-ins"
+    }
   }
 }

@@ -106,6 +106,8 @@ export class MemberCardViewerComponent {
   }
 
   openPDF() {
+    console.log('here');
+
     if (this.member.length === 0) return;
 
     const content = document.getElementById('badgeSectionToPrint')?.cloneNode(true);
@@ -137,12 +139,15 @@ export class MemberCardViewerComponent {
       })
       .join('\n');
 
+    const base = document.createElement('base');
+    base.href = document.baseURI;
     const contentHtml = (content as HTMLElement).outerHTML;
 
     iframeDoc.write(`
       <!DOCTYPE html>
       <html>
         <head>
+          ${base.outerHTML}
           <title>Print</title>
           ${styles}
           <style>

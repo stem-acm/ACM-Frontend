@@ -1,68 +1,254 @@
-<div class="acm-page acm-dashboard">
-  <section class="acm-dashboard-hero">
-    <div>
+<div class="acm-page acm-dashboard home-page">
+  <section class="acm-dashboard-hero home-hero">
+    <div class="home-hero-text">
       <span class="acm-hero-eyebrow">American Corner Mahajanga</span>
-      <h1>{{ 'pages.overview' | translate }}</h1>
-      <p>{{ 'pages.brandTagline' | translate }}</p>
-    </div>
-    <div class="acm-stat-grid">
-      @if (!statistics) {
-        @if (auth.can('members.view')) {
-          <app-card-statistic-skeleton />
-        }
-        @if (auth.can('activities.view')) {
-          <app-card-statistic-skeleton />
-        }
-      } @else {
-        @if (auth.can('members.view')) {
-          <app-card-statistic
-            [data]="{
-              title: 'nav.members' | translate,
-              value: statistics.members,
-              icon: 'people',
-              routerLink: '/members',
-            }"
-          />
-        }
-        @if (auth.can('activities.view')) {
-          <app-card-statistic
-            [data]="{
-              title: 'nav.activity' | translate,
-              value: statistics.activities,
-              icon: 'event',
-              routerLink: '/activity',
-            }"
-          />
-        }
+      <h1>{{ todayLabel }}</h1>
+      @if (statistics) {
+        <p class="home-summary">
+          @if (auth.can('checkins.view')) {
+            <span
+              ><strong>{{
+                plural('home.summary.inRoom', membersInRoom) | translate: { count: membersInRoom }
+              }}</strong>
+              {{ 'home.summary.inRoomNow' | translate }}</span
+            >
+            <span>{{
+              plural('home.summary.visits', statistics.visitsToday)
+                | translate: { count: statistics.visitsToday }
+            }}</span>
+          }
+          @if (auth.can('activities.view')) {
+            <span>{{
+              plural('home.summary.activities', todayActivities.length)
+                | translate: { count: todayActivities.length }
+            }}</span>
+          }
+        </p>
       }
     </div>
-
-    <div class="acm-hero-mark" aria-hidden="true">★</div>
+    @if (auth.can('members.create') || auth.can('books.create')) {
+      <div class="home-hero-actions">
+        @if (auth.can('members.create')) {
+          <button z-button type="button" class="acm-btn acm-btn--outline" (click)="openAddMember()">
+            {{ 'home.newMember' | translate }}
+          </button>
+        }
+        @if (auth.can('books.create')) {
+          <button
+            z-button
+            type="button"
+            class="acm-btn acm-btn--ghost text-white home-hero-outline"
+            (click)="openAddLoan()"
+          >
+            {{ 'home.newLoan' | translate }}
+          </button>
+        }
+      </div>
+    }
   </section>
 
+  @if (showAttention && statistics) {
+    <section class="home-attention" aria-labelledby="home-attention-title">
+      <h2 id="home-attention-title" class="home-attention-title">
+        <svg
+          role="img"
+          [attr.aria-label]="'home.attention' | translate"
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
+        </svg>
+      </h2>
+      <div class="home-todo-grid">
+        @if (showOverdueCard) {
+          <a class="home-todo" routerLink="/book" [queryParams]="{ status: 'overdue' }">
+            <span
+              class="home-todo-count"
+              [class.home-todo-count--alert]="statistics.overdueLoans.count > 0"
+              >{{ statistics.overdueLoans.count }}</span
+            >
+            <strong class="home-todo-title">{{ 'home.overdue.title' | translate }}</strong>
+            <span class="home-todo-detail">
+              @if (statistics.overdueLoans.oldestDaysLate) {
+                {{
+                  plural('home.overdue.oldest', statistics.overdueLoans.oldestDaysLate)
+                    | translate: { count: statistics.overdueLoans.oldestDaysLate }
+                }}
+              } @else {
+                {{ 'home.overdue.none' | translate }}
+              }
+            </span>
+            <span class="home-todo-link">{{ 'home.overdue.link' | translate }} →</span>
+          </a>
+        }
+        @if (showPrintCard) {
+          <a class="home-todo" routerLink="/members" [queryParams]="{ tab: 'print' }">
+            <span class="home-todo-count">{{ statistics.cardsToPrint }}</span>
+            <strong class="home-todo-title">{{ 'home.print.title' | translate }}</strong>
+            <span class="home-todo-detail">{{ 'home.print.detail' | translate }}</span>
+            <span class="home-todo-link">{{ 'home.print.link' | translate }} →</span>
+          </a>
+        }
+        @if (showCompleteCard) {
+          <a class="home-todo" routerLink="/members" [queryParams]="{ tab: 'complete' }">
+            <span class="home-todo-count">{{ statistics.profilesToComplete }}</span>
+            <strong class="home-todo-title">{{ 'home.complete.title' | translate }}</strong>
+            <span class="home-todo-detail">{{ 'home.complete.detail' | translate }}</span>
+            <span class="home-todo-link">{{ 'home.complete.link' | translate }} →</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  @if (auth.can('activities.view')) {
+    <section class="home-section" aria-labelledby="home-activities-title">
+      <div class="home-section-heading">
+        <h2 id="home-activities-title">
+          {{ 'home.activities.title' | translate: { count: todayActivities.length } }}
+        </h2>
+        @if (hasFoldedGroup) {
+          <button type="button" class="home-link-button" (click)="showAllActivities()">
+            {{ 'home.activities.showAll' | translate: { count: todayActivities.length } }} →
+          </button>
+        }
+      </div>
+      <div class="home-box home-activities">
+        @if (!statistics) {
+          <p class="home-activities-empty">{{ 'ux.loading' | translate }}</p>
+        } @else if (todayActivities.length === 0) {
+          <p class="home-activities-empty">{{ 'home.activities.empty' | translate }}</p>
+        } @else {
+          @for (line of activityLines; track trackLine(line)) {
+            @if (line.kind === 'group') {
+              <div class="home-activity-line" [attr.data-group]="line.group">
+                <span class="home-activity-time">{{ line.start }} – {{ line.end }}</span>
+                <span class="home-activity-name home-activity-name--group">
+                  {{
+                    plural('home.activities.' + line.group, line.count)
+                      | translate: { count: line.count }
+                  }}
+                  ·
+                  <button
+                    type="button"
+                    class="home-link-button"
+                    [attr.aria-expanded]="line.expanded"
+                    (click)="toggleGroup(line.group)"
+                  >
+                    {{
+                      (line.expanded ? 'home.activities.hide' : 'home.activities.show') | translate
+                    }}
+                  </button>
+                </span>
+                @if (line.checkins > 0) {
+                  <span class="home-activity-count">{{
+                    plural('home.activities.checkins', line.checkins)
+                      | translate: { count: line.checkins }
+                  }}</span>
+                }
+                <z-badge zType="secondary" class="home-badge home-badge--muted">{{
+                  'home.activities.status.' + line.group | translate
+                }}</z-badge>
+              </div>
+            } @else {
+              <div
+                class="home-activity-line"
+                [attr.data-status]="line.activity.status"
+                [class.home-activity-line--grouped]="
+                  (line.activity.status === 'ended' || line.activity.status === 'later') &&
+                  expandedGroups.has(line.activity.status)
+                "
+              >
+                <span class="home-activity-time"
+                  >{{ shortTime(line.activity.startTime) }} –
+                  {{ shortTime(line.activity.endTime) }}</span
+                >
+                <strong class="home-activity-name">
+                  <a
+                    routerLink="/activity"
+                    [queryParams]="{ search: line.activity.name }"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ line.activity.name }}</a
+                  >
+                </strong>
+                @if (line.activity.checkinCount > 0) {
+                  <span class="home-activity-count">{{
+                    plural('home.activities.checkins', line.activity.checkinCount)
+                      | translate: { count: line.activity.checkinCount }
+                  }}</span>
+                }
+                <z-badge
+                  zType="secondary"
+                  class="home-badge"
+                  [class.home-badge--muted]="
+                    line.activity.status === 'ended' || line.activity.status === 'later'
+                  "
+                  [class.home-badge--now]="line.activity.status === 'now'"
+                  >{{ 'home.activities.status.' + line.activity.status | translate }}</z-badge
+                >
+              </div>
+            }
+          }
+        }
+      </div>
+    </section>
+  }
+
   @if (auth.can('checkins.view')) {
-    <div class="acm-section-heading">
-      <h2>{{ 'pages.membersInRoom' | translate }} ({{ membersInRoom }})</h2>
-    </div>
-    @if (!statistics) {
-      <app-table-loading
-        [data]="{
-          columns: [
-            'table.columns.name',
-            'table.columns.startTime',
-            'table.columns.purposeOfVisit',
-            'table.columns.endTimeCheckin',
-            'table.columns.action',
-          ],
-          textLoading: 'loading.lookingForMembers',
-        }"
-      />
-    } @else {
-      <app-table-checkins
-        [sortDirection]="tableSort.directionFor()"
-        (sortChange)="sortByName()"
-        [checkins]="statistics.checkins"
-      />
-    }
+    <section class="home-section" aria-labelledby="home-room-title">
+      <div class="home-section-heading">
+        <h2 id="home-room-title">
+          {{ 'home.room.title' | translate: { count: membersInRoom } }}
+        </h2>
+        <a routerLink="/checkin-history" [queryParams]="{ date: today }" class="home-section-link"
+          >{{ 'home.room.allCheckins' | translate }} →</a
+        >
+      </div>
+      <div class="home-box home-room">
+        @if (!statistics) {
+          <app-table-loading
+            [data]="{
+              columns: [
+                'table.columns.name',
+                'table.columns.startTime',
+                'table.columns.purposeOfVisit',
+                'table.columns.endTimeCheckin',
+                'table.columns.action',
+              ],
+              textLoading: 'loading.lookingForMembers',
+            }"
+          />
+        } @else {
+          <app-table-checkins
+            [sortDirection]="tableSort.directionFor()"
+            (sortChange)="sortByName()"
+            [checkins]="statistics.checkins"
+            [memberLinks]="auth.can('members.view')"
+          />
+        }
+      </div>
+    </section>
   }
 </div>
+
+@if (showAddMember && auth.can('members.create')) {
+  <app-add-member
+    mode="insert"
+    [pageTitle]="'titles.newMember' | translate"
+    (showToast)="showToast($event)"
+    (canceled)="showAddMember = false"
+    (success)="onMemberAdded($event)"
+  />
+}
+
+@if (showAddLoan && auth.can('books.create')) {
+  <app-add-book-loan (canceled)="showAddLoan = false" (success)="onLoanAdded()" />
+}

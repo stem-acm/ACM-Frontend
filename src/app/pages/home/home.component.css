@@ -1,0 +1,216 @@
+.home-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Header band: the app hero, with the date as title and the actions on the right. */
+.home-page .home-hero {
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  min-height: 0;
+  margin-bottom: 0;
+  padding: 1.75rem 2rem;
+}
+.home-hero-text {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+.home-page .home-hero h1 {
+  font-size: clamp(1.75rem, 2.6vw, 2.15rem);
+}
+.home-page .home-hero .home-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
+  margin: 0.6rem 0 0;
+  color: #d3e0f3;
+  font-size: 1rem;
+}
+.home-summary > span + span::before {
+  content: '·';
+  margin-right: 0.4rem;
+}
+.home-summary strong {
+  color: #fff;
+}
+.home-hero-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+button.acm-btn.home-hero-outline {
+  border-color: #8ea9d6;
+}
+
+/* Attention cards. */
+.home-attention {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.home-attention-title {
+  margin: 0;
+  line-height: 0;
+  color: #143a7b;
+}
+.home-todo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.875rem;
+}
+.home-todo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.125rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  color: var(--foreground);
+  background: var(--card);
+  transition: border-color 160ms ease;
+}
+.home-todo:hover {
+  border-color: #9db5dc;
+}
+.home-todo-count {
+  color: var(--primary);
+  font-size: 2.125rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.home-todo-count--alert {
+  color: var(--destructive);
+}
+.home-todo-title {
+  font-size: 1rem;
+}
+.home-todo-detail {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.home-todo-link {
+  margin-top: 0.5rem;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Sections: activities and members in the room. */
+.home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.home-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.home-section-heading h2 {
+  margin: 0;
+  color: #143a7b;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.home-section-link,
+.home-link-button {
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.home-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+}
+.home-section-heading .home-link-button {
+  font-size: 0.875rem;
+}
+.home-section-link:hover,
+.home-link-button:hover {
+  text-decoration: underline;
+}
+.home-box {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.home-room {
+  overflow: auto;
+}
+
+/* Lines of the activity block. */
+.home-activities {
+  padding: 0.25rem 1.125rem;
+}
+.home-activities-empty {
+  margin: 0;
+  padding: 0.875rem 0;
+  color: var(--muted-foreground);
+}
+.home-activity-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.home-activity-line:last-child {
+  border-bottom: 0;
+}
+.home-activity-line--grouped {
+  padding-left: 1rem;
+}
+.home-activity-time {
+  min-width: 7.5rem;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.home-activity-name {
+  flex: 1 1 11rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-activity-name a {
+  color: var(--primary);
+}
+.home-activity-name a:hover {
+  text-decoration: underline;
+}
+.home-activity-name--group,
+.home-activity-count {
+  color: var(--muted-foreground);
+}
+.home-badge {
+  font-size: 0.8125rem;
+}
+.home-badge.home-badge--muted {
+  color: var(--muted-foreground);
+  background: var(--muted);
+}
+.home-badge.home-badge--now {
+  color: #087449;
+  background: #e4f8ed;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .home-page .home-hero {
+    padding: 1.5rem 1.25rem;
+  }
+  .home-activity-time {
+    min-width: 0;
+  }
+}

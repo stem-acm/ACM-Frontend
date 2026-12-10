@@ -34,6 +34,8 @@ export class TableCheckinsComponent implements OnInit, OnDestroy {
   private URL: string = environment.FILE_URL;
   @Input() checkins: Checkin[] = [];
   @Input() showDate = false;
+  /** The member name opens the member profile in a new browser tab (home page). */
+  @Input() memberLinks = false;
   private updateInterval?: number;
   public currentTime = new Date().getTime();
   private UPDATE_INTERVAL_TIME = 1 * 1000; // 1 seconds

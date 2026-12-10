@@ -106,8 +106,8 @@ export class MemberCardViewerComponent {
   }
 
   openPDF() {
-    console.log("here");
-    
+    console.log('here');
+
     if (this.member.length === 0) return;
 
     const content = document.getElementById('badgeSectionToPrint')?.cloneNode(true);

@@ -79,7 +79,7 @@ async function fillActivityForm(
   page: Page,
   title: 'New Activity' | 'Update Activity',
   values: Pick<ActivityInput, 'name' | 'description' | 'dayOfWeek' | 'startTime' | 'endTime'> & {
-    emoji?: string;
+    emoji?: string | null;
   },
 ) {
   const form = activityForm(page, title);
@@ -94,12 +94,15 @@ async function fillActivityForm(
   await form.getByLabel('End Time').fill(values.endTime.slice(0, 5));
 }
 
-/** The values an activity row shows, cell by cell after the name. */
+/** The values an activity row shows: the name with its status pill, then cell by cell. */
 async function expectRowValues(page: Page, values: ActivityInput) {
   const row = activityRow(page, values.name);
   await expect(row).toHaveCount(1);
+  const status = values.isActive === false ? 'Inactive' : 'Active';
   await expect(row.getByRole('rowheader')).toHaveText(
-    new RegExp(`^${escapeRegExp(values.emoji ?? '😊')}\\s*${escapeRegExp(values.name)}$`),
+    new RegExp(
+      `^${escapeRegExp(values.emoji ?? '😊')}\\s*${escapeRegExp(values.name)}\\s*${status}$`,
+    ),
   );
   const day = values.dayOfWeek as string;
   await expect(row.getByRole('cell')).toHaveText([
@@ -110,7 +113,6 @@ async function expectRowValues(page: Page, values: ActivityInput) {
     values.endDate ?? 'N/A',
     values.startTime,
     values.endTime,
-    values.isActive === false ? 'Inactive' : 'Active',
     values.isActive === false ? /Edit\s*Activate\s*Delete/ : /Edit\s*Deactivate\s*Delete/,
   ]);
 }

@@ -18,7 +18,6 @@
         <th z-table-head scope="col">{{ 'table.columns.endDate' | translate }}</th>
         <th z-table-head scope="col">{{ 'table.columns.startTime' | translate }}</th>
         <th z-table-head scope="col">{{ 'table.columns.endTime' | translate }}</th>
-        <th z-table-head scope="col">{{ 'activityStatus.column' | translate }}</th>
         <th z-table-head scope="col">{{ 'table.columns.action' | translate }}</th>
       </tr>
     </thead>
@@ -31,7 +30,17 @@
         >
           <th z-table-cell scope="row" class="acm-person-cell">
             <span class="text-2xl mr-2">{{ item.emoji || '😊' }}</span>
-            <div class="text-xs font-semibold">{{ item.name }}</div>
+            <div class="acm-activity-name">
+              <div class="text-xs font-semibold">{{ item.name }}</div>
+              <span
+                class="acm-activity-status"
+                [class.acm-activity-status--active]="isActive(item)"
+                [class.acm-activity-status--inactive]="!isActive(item)"
+                >{{
+                  (isActive(item) ? 'activityStatus.active' : 'activityStatus.inactive') | translate
+                }}</span
+              >
+            </div>
           </th>
           <td z-table-cell class="capitalize">
             {{ item.description }}
@@ -57,16 +66,6 @@
           </td>
           <td z-table-cell>
             {{ item.endTime }}
-          </td>
-          <td z-table-cell>
-            <span
-              class="acm-activity-status"
-              [class.acm-activity-status--active]="isActive(item)"
-              [class.acm-activity-status--inactive]="!isActive(item)"
-              >{{
-                (isActive(item) ? 'activityStatus.active' : 'activityStatus.inactive') | translate
-              }}</span
-            >
           </td>
           <td z-table-cell>
             @if (auth.can('activities.update')) {

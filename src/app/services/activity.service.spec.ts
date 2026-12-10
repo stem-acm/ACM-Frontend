@@ -42,12 +42,30 @@ describe('ActivityService', () => {
 
     for (const isActive of [true, false]) {
       it(`passes isActive=${isActive} to the list`, () => {
-        service.getAllActivity(0, 10, '', 'name', 'asc', isActive).subscribe();
+        service.getAllActivity(0, 10, '', 'name', 'asc', { isActive }).subscribe();
         const request = http.expectOne(r => r.url.includes('/activities?'));
         expect(request.request.url).toMatch(new RegExp(`[?&]isActive=${isActive}(&|$)`));
         request.flush({ success: true, message: '', data: [] });
       });
     }
+
+    it('passes the type, day and period filters, and leaves out the empty ones', () => {
+      service
+        .getAllActivity(0, 10, 'club', 'name', 'asc', {
+          isPeriodic: false,
+          dayOfWeek: 'monday',
+          period: 'upcoming',
+        })
+        .subscribe();
+      const request = http.expectOne(r => r.url.includes('/activities?'));
+      const params = new URLSearchParams(request.request.url.split('?')[1]);
+      expect(params.get('search')).toBe('club');
+      expect(params.get('isPeriodic')).toBe('false');
+      expect(params.get('dayOfWeek')).toBe('monday');
+      expect(params.get('period')).toBe('upcoming');
+      expect(params.has('isActive')).toBeFalse();
+      request.flush({ success: true, message: '', data: [] });
+    });
 
     it('sends only the status to PUT /activities/:id', () => {
       service.setActivityActive(7, false).subscribe();

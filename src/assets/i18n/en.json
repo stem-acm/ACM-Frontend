@@ -651,6 +651,22 @@
     "inactiveCheckinTitle": "Activity unavailable",
     "inactiveCheckinMessage": "This activity is no longer available. Please choose another one."
   },
+  "activityFilters": {
+    "search": "Search",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "type": "Type",
+    "allTypes": "All types",
+    "periodic": "Periodic",
+    "oneOff": "One-off",
+    "day": "Day",
+    "allDays": "Any day",
+    "period": "Period",
+    "allPeriods": "All periods",
+    "current": "Ongoing",
+    "upcoming": "Upcoming",
+    "ended": "Ended"
+  },
   "christmas": {
     "merry": "Merry Christmas / Tratry ny Noely",
     "greeting": "Merry Christmas from the ACM team / Tratry ny Noely avy amin'ny ekipan'ny ACM",

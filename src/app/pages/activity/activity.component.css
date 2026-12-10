@@ -1,0 +1,44 @@
+/* Same look as the filters of the audit log (settings/audit-log). */
+.acm-activity-filters {
+  display: grid;
+  grid-template-columns: minmax(14rem, 2fr) repeat(4, minmax(9rem, 1fr));
+  gap: 0.8rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.acm-activity-filter {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #294b7c;
+}
+
+.acm-activity-filter input,
+.acm-activity-filter select {
+  height: 2rem;
+  width: 100%;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--input);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  background: #fff;
+  color: #172a4a;
+}
+
+@media (max-width: 1100px) {
+  .acm-activity-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .acm-activity-filter--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .acm-activity-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}

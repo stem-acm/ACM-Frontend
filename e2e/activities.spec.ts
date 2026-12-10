@@ -392,6 +392,74 @@ test.describe('F6 Activities', () => {
     }
   });
 
+  test('F6.10 the status, type, day and period filters narrow the list, stay in the URL and clear', async ({
+    page,
+    api,
+  }) => {
+    const token = `Flt${uniqueSuffix()}`;
+    const names = {
+      monday: `${token} monday club`,
+      paused: `${token} paused camp`,
+      future: `${token} future camp`,
+    };
+    const created = [
+      await api.createActivity({ name: names.monday, dayOfWeek: 'monday' }),
+      await api.createActivity({
+        name: names.paused,
+        isPeriodic: false,
+        dayOfWeek: null,
+        startDate: '2020-01-01',
+        endDate: '2020-01-02',
+        isActive: false,
+      }),
+      await api.createActivity({
+        name: names.future,
+        isPeriodic: false,
+        dayOfWeek: null,
+        startDate: '2099-01-01',
+        endDate: '2099-01-02',
+      }),
+    ];
+    const visibleNames = () =>
+      bodyRows(page).getByRole('rowheader').locator('.text-xs').allTextContents();
+    try {
+      await page.goto(`/activity?search=${encodeURIComponent(token)}`);
+      await expect(bodyRows(page)).toHaveCount(3);
+
+      await page.getByLabel('Status', { exact: true }).selectOption('inactive');
+      await expect(bodyRows(page)).toHaveCount(1);
+      expect(await visibleNames()).toEqual([names.paused]);
+      await expect(page).toHaveURL(/[?&]status=inactive(&|$)/);
+
+      await page.getByLabel('Status', { exact: true }).selectOption('all');
+      await page.getByLabel('Type', { exact: true }).selectOption('oneOff');
+      await expect(bodyRows(page)).toHaveCount(2);
+
+      await page.getByLabel('Period', { exact: true }).selectOption('upcoming');
+      await expect(bodyRows(page)).toHaveCount(1);
+      expect(await visibleNames()).toEqual([names.future]);
+
+      // The filters survive a reload.
+      await page.reload();
+      await expect(page.getByLabel('Period', { exact: true })).toHaveValue('upcoming');
+      await expect(bodyRows(page)).toHaveCount(1);
+
+      await page.getByLabel('Type', { exact: true }).selectOption('all');
+      await page.getByLabel('Period', { exact: true }).selectOption('all');
+      await page.getByLabel('Day', { exact: true }).selectOption('monday');
+      await expect(bodyRows(page)).toHaveCount(1);
+      expect(await visibleNames()).toEqual([names.monday]);
+
+      // Clear filters resets the search and the selects.
+      await page.getByRole('button', { name: 'Clear filters' }).first().click();
+      await expect(searchBox(page)).toHaveValue('');
+      await expect(page.getByLabel('Day', { exact: true })).toHaveValue('all');
+      await expect(page).not.toHaveURL(/[?&](search|day)=/);
+    } finally {
+      for (const activity of created) await api.deleteActivityIfExists(activity.id);
+    }
+  });
+
   test.describe('active status (#204)', () => {
     /** The Activate / Deactivate button of a row: "Activate" is also in "Deactivate". */
     function statusButton(page: Page, name: string, label: 'Activate' | 'Deactivate') {

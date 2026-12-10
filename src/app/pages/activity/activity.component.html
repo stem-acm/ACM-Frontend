@@ -26,41 +26,74 @@
     }
   </div>
 
-  <div
-    class="flex items-center justify-between flex-column flex-wrap md:flex-row space-y-4 md:space-y-0 pb-4 bg-white dark:bg-gray-900"
-  >
-    <label for="table-search-users" class="sr-only">{{
-      'placeholders.searchActivities' | translate
-    }}</label>
-    <div class="relative">
-      <div
-        class="absolute inset-y-0 rtl:inset-r-0 start-0 flex items-center ps-3 pointer-events-none"
-      >
-        <svg
-          class="w-4 h-4 text-gray-500 dark:text-gray-400"
-          aria-hidden="true"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 20 20"
-        >
-          <path
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"
-          />
-        </svg>
-      </div>
+  <div class="acm-activity-filters">
+    <div class="acm-activity-filter acm-activity-filter--wide">
+      <label for="table-search-activities">{{ 'activityFilters.search' | translate }}</label>
       <input
-        z-input
         type="search"
+        id="table-search-activities"
+        [attr.aria-label]="'placeholders.searchActivities' | translate"
+        [placeholder]="'placeholders.searchActivities' | translate"
         [(ngModel)]="searchWord"
         (input)="search(searchWord)"
-        id="table-search-users"
-        class="block p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg w-80 bg-gray-50 focus:ring-4 focus:outline-none focus:ring-primary/20 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white"
-        [placeholder]="'placeholders.searchActivities' | translate"
       />
+    </div>
+    <div class="acm-activity-filter">
+      <label for="activity-status-filter">{{ 'activityFilters.status' | translate }}</label>
+      <select
+        id="activity-status-filter"
+        [(ngModel)]="statusFilter"
+        (ngModelChange)="applyFilters()"
+      >
+        @for (option of statusOptions; track option) {
+          <option [value]="option">
+            {{
+              (option === 'all' ? 'activityFilters.allStatuses' : 'activityStatus.' + option)
+                | translate
+            }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="acm-activity-filter">
+      <label for="activity-type-filter">{{ 'activityFilters.type' | translate }}</label>
+      <select id="activity-type-filter" [(ngModel)]="typeFilter" (ngModelChange)="applyFilters()">
+        @for (option of typeOptions; track option) {
+          <option [value]="option">
+            {{
+              (option === 'all' ? 'activityFilters.allTypes' : 'activityFilters.' + option)
+                | translate
+            }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="acm-activity-filter">
+      <label for="activity-day-filter">{{ 'activityFilters.day' | translate }}</label>
+      <select id="activity-day-filter" [(ngModel)]="dayFilter" (ngModelChange)="applyFilters()">
+        @for (option of dayOptions; track option) {
+          <option [value]="option">
+            {{ (option === 'all' ? 'activityFilters.allDays' : 'days.' + option) | translate }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="acm-activity-filter">
+      <label for="activity-period-filter">{{ 'activityFilters.period' | translate }}</label>
+      <select
+        id="activity-period-filter"
+        [(ngModel)]="periodFilter"
+        (ngModelChange)="applyFilters()"
+      >
+        @for (option of periodOptions; track option) {
+          <option [value]="option">
+            {{
+              (option === 'all' ? 'activityFilters.allPeriods' : 'activityFilters.' + option)
+                | translate
+            }}
+          </option>
+        }
+      </select>
     </div>
   </div>
   <div class="acm-filter-summary" role="status">
@@ -70,13 +103,13 @@
           | translate: { count: totalActivities }
       }}</span>
     }
-    @if (searchWord) {
+    @if (hasActiveFilters) {
       <button
         z-button
         zType="link"
         type="button"
         class="acm-btn acm-btn--link"
-        (click)="clearSearch()"
+        (click)="clearFilters()"
       >
         {{ 'ux.clearFilters' | translate }}
       </button>
@@ -108,14 +141,14 @@
         </button>
       </div>
     } @else if (totalActivities === 0) {
-      <app-table-empty [message]="searchWord ? 'ux.noMatches' : 'ux.noActivities'">
-        @if (searchWord) {
+      <app-table-empty [message]="hasActiveFilters ? 'ux.noMatches' : 'ux.noActivities'">
+        @if (hasActiveFilters) {
           <button
             z-button
             zType="outline"
             type="button"
             class="acm-btn acm-btn--outline"
-            (click)="clearSearch()"
+            (click)="clearFilters()"
           >
             {{ 'ux.clearFilters' | translate }}
           </button>

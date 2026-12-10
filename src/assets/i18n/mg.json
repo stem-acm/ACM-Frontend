@@ -651,6 +651,22 @@
     "inactiveCheckinTitle": "Tsy azo atao ny hetsika",
     "inactiveCheckinMessage": "Tsy misy intsony io hetsika io. Mifidiana hetsika hafa azafady."
   },
+  "activityFilters": {
+    "search": "Hikaroka",
+    "status": "Sata",
+    "allStatuses": "Sata rehetra",
+    "type": "Karazana",
+    "allTypes": "Karazana rehetra",
+    "periodic": "Miverimberina",
+    "oneOff": "Indray mandeha",
+    "day": "Andro",
+    "allDays": "Andro rehetra",
+    "period": "Fotoana",
+    "allPeriods": "Fotoana rehetra",
+    "current": "Mandeha ankehitriny",
+    "upcoming": "Ho avy",
+    "ended": "Vita"
+  },
   "christmas": {
     "merry": "Tratry ny Noely",
     "greeting": "Tratry ny Noely avy amin'ny ekipan'ny ACM",

@@ -32,3 +32,15 @@ export interface Activity {
   createdAt?: Date;
   updatedAt?: Date;
 }
+
+/** The dates of an activity compared with today: started and not ended, not started, ended. */
+export type ActivityPeriod = 'current' | 'upcoming' | 'ended';
+
+/** Filters of the list of activities. A filter left out does not filter. */
+export interface ActivityFilters {
+  isActive?: boolean;
+  isPeriodic?: boolean;
+  /** A day gives its activities and those of every day; `everyday` gives only the latter. */
+  dayOfWeek?: DayOfWeek;
+  period?: ActivityPeriod;
+}

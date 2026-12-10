@@ -90,8 +90,17 @@ export class HomeComponent implements OnInit, OnDestroy {
   getStatistic() {
     this.dashboard.getStatistic().subscribe((result: HttpResult<Statistics>) => {
       if (result.success) {
-        this.statistics = result.data;
-        this.statistics.todayActivities ??= [];
+        // An answer without the home page fields (older API) still renders: each part is empty.
+        this.statistics = {
+          ...result.data,
+          checkins: result.data.checkins ?? [],
+          visitsToday: result.data.visitsToday ?? 0,
+          inRoom: result.data.inRoom ?? 0,
+          overdueLoans: result.data.overdueLoans ?? { count: 0, oldestDaysLate: null },
+          cardsToPrint: result.data.cardsToPrint ?? 0,
+          profilesToComplete: result.data.profilesToComplete ?? 0,
+          todayActivities: result.data.todayActivities ?? [],
+        };
         // Sort check-ins by checkInTime descending (newest first)
         this.sortCheckins();
         this.buildActivityLines();

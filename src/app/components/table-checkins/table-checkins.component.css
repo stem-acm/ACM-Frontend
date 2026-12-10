@@ -1,0 +1,6 @@
+.acm-member-link {
+  color: var(--primary);
+}
+.acm-member-link:hover {
+  text-decoration: underline;
+}

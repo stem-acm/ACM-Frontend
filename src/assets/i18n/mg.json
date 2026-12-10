@@ -771,5 +771,88 @@
       },
       "clear": "Fafao"
     }
+  },
+  "home": {
+    "summary": {
+      "inRoom": {
+        "one": "Mpikambana {{count}}",
+        "other": "Mpikambana {{count}}"
+      },
+      "inRoomNow": "ao an-efitrano izao",
+      "visits": {
+        "one": "Fidirana {{count}} androany",
+        "other": "Fidirana {{count}} androany"
+      },
+      "activities": {
+        "one": "Hetsika {{count}} androany",
+        "other": "Hetsika {{count}} androany"
+      }
+    },
+    "date": "{{weekday}} {{day}} {{month}}",
+    "months": [
+      "Janoary",
+      "Febroary",
+      "Martsa",
+      "Aprily",
+      "May",
+      "Jona",
+      "Jolay",
+      "Aogositra",
+      "Septambra",
+      "Oktobra",
+      "Novambra",
+      "Desambra"
+    ],
+    "newMember": "Mpikambana vaovao",
+    "newLoan": "Fampindramana vaovao",
+    "attention": "Mila fikarakarana",
+    "overdue": {
+      "title": "Boky tara",
+      "oldest": {
+        "one": "Tara {{count}} andro ny taloha indrindra",
+        "other": "Tara {{count}} andro ny taloha indrindra"
+      },
+      "none": "Tsy misy boky tara",
+      "link": "Jereo ny fampindramana"
+    },
+    "print": {
+      "title": "Karatra hatao pirinty",
+      "detail": "Profil feno tsy mbola manana karatra",
+      "link": "Ataovy pirinty ny karatra"
+    },
+    "complete": {
+      "title": "Profil hofenoina",
+      "detail": "Misy saha tsy feno amin'ny karatra",
+      "link": "Fenoy izy ireo"
+    },
+    "activities": {
+      "title": "Hetsika androany ({{count}})",
+      "showAll": "Asehoy daholo ({{count}})",
+      "show": "Asehoy",
+      "hide": "Afeno",
+      "ended": {
+        "one": "Hetsika {{count}} vita",
+        "other": "Hetsika {{count}} vita"
+      },
+      "later": {
+        "one": "Hetsika {{count}} hafa any aoriana",
+        "other": "Hetsika {{count}} hafa any aoriana"
+      },
+      "checkins": {
+        "one": "Fidirana {{count}}",
+        "other": "Fidirana {{count}}"
+      },
+      "status": {
+        "ended": "Vita",
+        "now": "Izao",
+        "next": "Manaraka",
+        "later": "Any aoriana"
+      },
+      "empty": "Tsy misy hetsika androany."
+    },
+    "room": {
+      "title": "Mpikambana ao an-efitrano ({{count}})",
+      "allCheckins": "Ny fidirana rehetra androany"
+    }
   }
 }

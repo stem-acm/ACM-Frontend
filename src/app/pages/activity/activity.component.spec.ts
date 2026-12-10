@@ -3,10 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivityComponent } from './activity.component';
 import { unitTestProviders } from '@/testing/unit-test-providers';
 import { AppComponent } from '@/app/app.component';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivityService } from '@/app/services/activity.service';
+import { of } from 'rxjs';
 
 describe('ActivityComponent', () => {
   let component: ActivityComponent;
   let fixture: ComponentFixture<ActivityComponent>;
+  const route = { snapshot: { queryParamMap: convertToParamMap({}) } };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -14,6 +18,7 @@ describe('ActivityComponent', () => {
       providers: [
         ...unitTestProviders,
         { provide: AppComponent, useValue: { showToast: jasmine.createSpy('showToast') } },
+        { provide: ActivatedRoute, useValue: route },
       ],
     }).compileComponents();
 
@@ -24,6 +29,18 @@ describe('ActivityComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('filters the list on ?search= (activity links of the home page)', () => {
+    const getAll = spyOn(TestBed.inject(ActivityService), 'getAllActivity').and.returnValue(
+      of({ success: true, message: '', data: [] }),
+    );
+    route.snapshot.queryParamMap = convertToParamMap({ search: 'Coding Club' });
+    const filtered = TestBed.createComponent(ActivityComponent);
+    filtered.detectChanges();
+    expect(filtered.componentInstance.searchWord).toBe('Coding Club');
+    expect(getAll.calls.mostRecent().args[2]).toBe('Coding Club');
+    route.snapshot.queryParamMap = convertToParamMap({});
   });
 
   function renderSummary(total: number): HTMLElement {

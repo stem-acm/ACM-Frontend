@@ -10,6 +10,7 @@ import { CheckinService } from '@/app/services/checkin.service';
 import { HttpResult } from '@/app/types/httpResult';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { Subject } from 'rxjs/internal/Subject';
@@ -40,6 +41,7 @@ export class CheckinHistoryComponent implements OnInit {
   readonly tableSort = new TableSort();
   protected Math = Math;
   private checkinService = inject(CheckinService);
+  private route = inject(ActivatedRoute);
   private allCheckins: Checkin[] = [];
   public displayedCheckins: Checkin[] = [];
   public searchWord = '';
@@ -57,6 +59,12 @@ export class CheckinHistoryComponent implements OnInit {
   public pageInput = 1;
 
   ngOnInit() {
+    // `?date=YYYY-MM-DD` shows the check-ins of one day (link of the home page).
+    const date = this.route.snapshot.queryParamMap.get('date');
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      this.startDate = date;
+      this.endDate = date;
+    }
     this.getCheckins();
     this.searchSubject.pipe(debounceTime(500), distinctUntilChanged()).subscribe(value => {
       this.searchWord = value;

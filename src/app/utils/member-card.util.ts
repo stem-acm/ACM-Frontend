@@ -2,15 +2,14 @@ import dayjs from 'dayjs';
 import { Member } from '@/app/interfaces/member';
 
 /**
- * The nine card fields of the rule "to complete" (member-badge-recto prints them). Occupation and
- * place of work / study are on the card too, but the rule skips them.
+ * The eight card fields of the rule "to complete" (member-badge-recto prints them). Join date,
+ * occupation and place of work / study are on the card too, but the rule skips them.
  */
 export const CARD_FIELDS = [
   'photo',
   'title',
   'firstName',
   'lastName',
-  'joinDate',
   'phoneNumber',
   'birthDate',
   'birthPlace',
@@ -32,7 +31,6 @@ export function missingCardFields(member: Partial<Member>): CardField[] {
     title: member.title,
     firstName: member.firstName,
     lastName: member.lastName,
-    joinDate: member.joinDate,
     phoneNumber: member.phoneNumber,
     birthDate: member.birthDate,
     birthPlace: member.birthPlace,

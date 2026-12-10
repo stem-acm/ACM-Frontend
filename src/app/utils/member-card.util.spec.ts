@@ -14,12 +14,17 @@ describe('member card util', () => {
     birthPlace: 'Mahajanga',
   };
 
-  it('a profile with the nine card fields is complete', () => {
+  it('a profile with the eight card fields is complete', () => {
     expect(missingCardFields(complete)).toEqual([]);
     expect(isProfileComplete(complete)).toBeTrue();
-    // Occupation and place are on the card, but the rule skips them.
+    // Join date, occupation and place are on the card, but the rule skips them.
     expect(
-      isProfileComplete({ ...complete, studyOrWorkPlace: '', occupation: undefined }),
+      isProfileComplete({
+        ...complete,
+        joinDate: undefined,
+        studyOrWorkPlace: '',
+        occupation: undefined,
+      }),
     ).toBeTrue();
   });
 
@@ -29,7 +34,6 @@ describe('member card util', () => {
     expect(missingCardFields({ ...complete, title: '' })).toEqual(['title']);
     expect(missingCardFields({ ...complete, profileImage: undefined })).toEqual(['photo']);
     expect(missingCardFields({ ...complete, address: '   ' })).toEqual(['address']);
-    expect(missingCardFields({ ...complete, joinDate: undefined })).toEqual(['joinDate']);
     expect(missingCardFields({ ...complete, phoneNumber: ' ' })).toEqual(['phoneNumber']);
     expect(missingCardFields({ ...complete, birthDate: undefined })).toEqual(['birthDate']);
     expect(missingCardFields({ ...complete, birthPlace: '' })).toEqual(['birthPlace']);
@@ -38,7 +42,6 @@ describe('member card util', () => {
       'title',
       'firstName',
       'lastName',
-      'joinDate',
       'phoneNumber',
       'birthDate',
       'birthPlace',

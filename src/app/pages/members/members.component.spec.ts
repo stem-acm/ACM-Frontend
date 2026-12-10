@@ -97,7 +97,7 @@ describe('MembersComponent', () => {
       registrationNumber: i + 1,
       firstName: `Member ${i + 1}`,
       lastName: 'Test',
-      // The nine card fields are filled: the profile is complete and its card can be printed.
+      // The eight card fields are filled: the profile is complete and its card can be printed.
       title: 'Mr',
       profileImage: 'members/photo.png',
       address: 'Lot 1',

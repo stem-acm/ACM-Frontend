@@ -21,7 +21,9 @@ describe('SettingsComponent', () => {
   it('keeps changes across role tabs and warns before leaving until they are saved', async () => {
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule, TranslateModule.forRoot()],
-      providers: [{ provide: AuthService, useValue: { user: { id: 1, role: 'admin' } } }],
+      providers: [
+        { provide: AuthService, useValue: { user: { id: 1, role: 'admin' }, can: () => false } },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(SettingsComponent);
@@ -87,7 +89,9 @@ describe('SettingsComponent', () => {
   it('opens on General, then shows the audit log in its own tab and keeps the unsaved role changes', async () => {
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule, TranslateModule.forRoot()],
-      providers: [{ provide: AuthService, useValue: { user: { id: 1, role: 'admin' } } }],
+      providers: [
+        { provide: AuthService, useValue: { user: { id: 1, role: 'admin' }, can: () => false } },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(SettingsComponent);
@@ -161,7 +165,9 @@ describe('SettingsComponent', () => {
   it('shows the check-in hours above the time zone in General and keeps their edits across tabs', async () => {
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule, TranslateModule.forRoot()],
-      providers: [{ provide: AuthService, useValue: { user: { id: 1, role: 'admin' } } }],
+      providers: [
+        { provide: AuthService, useValue: { user: { id: 1, role: 'admin' }, can: () => false } },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(SettingsComponent);
@@ -227,7 +233,9 @@ describe('SettingsComponent', () => {
   it('keeps the time zone edits across tabs and shares the saved time zone with the check-in hours', async () => {
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule, TranslateModule.forRoot()],
-      providers: [{ provide: AuthService, useValue: { user: { id: 1, role: 'admin' } } }],
+      providers: [
+        { provide: AuthService, useValue: { user: { id: 1, role: 'admin' }, can: () => false } },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(SettingsComponent);
@@ -288,6 +296,59 @@ describe('SettingsComponent', () => {
     expect(component.generalDirty).toBeFalse();
     expect(component.hasUnsavedChanges).toBeFalse();
     expect(TestBed.inject(AppSettingsService).timezone()).toBe('UTC');
+    http.verify();
+  });
+
+  it('shows the Visitor badges tab between Access and Logs with visitors.badges (#138)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [SettingsComponent, HttpClientTestingModule, TranslateModule.forRoot()],
+      providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            user: { id: 1, role: 'admin' },
+            can: (feature: string) => feature === 'visitors.badges',
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(SettingsComponent);
+    const component = fixture.componentInstance;
+    const element: HTMLElement = fixture.nativeElement;
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http
+      .expectOne(request => request.url.endsWith('/settings/roles'))
+      .flush({ success: true, data: [] });
+    http
+      .expectOne(request => request.url.endsWith('/settings/users'))
+      .flush({ success: true, data: [] });
+    flushGeneral(http);
+    fixture.detectChanges();
+
+    const tabs = element.querySelectorAll<HTMLButtonElement>('.access-page-tabs button');
+    expect(Array.from(tabs).map(tab => tab.textContent?.trim())).toEqual([
+      'auditLog.tabs.general',
+      'auditLog.tabs.access',
+      'visitors.badges.tab',
+      'auditLog.tabs.logs',
+    ]);
+    // No list of badges before the tab is open.
+    http.expectNone(request => request.url.endsWith('/visitor-badges'));
+
+    tabs[2].click();
+    fixture.detectChanges();
+    expect(component.pageTab).toBe('badges');
+    expect(element.querySelector('app-visitor-badges')).not.toBeNull();
+    http
+      .expectOne(request => request.url.endsWith('/visitor-badges'))
+      .flush({ success: true, data: [] });
+
+    // The Access tab lists the new feature.
+    expect(component.groups.flatMap(group => group.features.map(([feature]) => feature))).toContain(
+      'visitors.badges',
+    );
     http.verify();
   });
 
@@ -377,7 +438,9 @@ describe('SettingsComponent', () => {
     beforeEach(async () => {
       await TestBed.configureTestingModule({
         imports: [SettingsComponent, HttpClientTestingModule, TranslateModule.forRoot()],
-        providers: [{ provide: AuthService, useValue: { user: { id: 1, role: 'admin' } } }],
+        providers: [
+          { provide: AuthService, useValue: { user: { id: 1, role: 'admin' }, can: () => false } },
+        ],
       }).compileComponents();
       const translate = TestBed.inject(TranslateService);
       translate.setTranslation('en', { access: { memberLink: texts } });

@@ -1,0 +1,156 @@
+.vb-card {
+  background: white;
+  border: 1px solid #dce3ef;
+  border-radius: 20px;
+  padding: 1.6rem;
+  box-shadow: 0 12px 35px #142e5a0b;
+  margin: 1.3rem 0;
+}
+.vb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.vb-head h2,
+.vb-modal h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #143a7b;
+}
+.vb-head p {
+  margin: 0.25rem 0 0;
+  color: #60718d;
+  font-size: 0.875rem;
+}
+.vb-head-actions,
+.vb-actions,
+.vb-modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.vb-actions,
+.vb-modal-actions {
+  justify-content: flex-end;
+}
+.vb-btn {
+  min-height: 44px;
+}
+.vb-btn:disabled {
+  color: #7a869c;
+  background: #f0f3f9;
+  cursor: not-allowed;
+}
+.vb-table-wrap {
+  overflow-x: auto;
+}
+.vb-col-select {
+  width: 5%;
+}
+.vb-col-actions {
+  text-align: right;
+}
+.vb-check {
+  width: 18px;
+  height: 18px;
+  accent-color: #17469e;
+}
+.vb-number {
+  font-weight: 700;
+  color: #143a7b;
+}
+.vb-label {
+  font-weight: 600;
+}
+.vb-last-use {
+  color: #60718d;
+}
+.vb-status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #17603a;
+  background: #e3f4ea;
+}
+.vb-status--inactive {
+  color: #55647e;
+  background: #eef1f6;
+}
+.vb-rule {
+  margin: 1rem 0 0;
+  color: #60718d;
+  font-size: 0.8125rem;
+}
+.vb-notice,
+.vb-error {
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  margin: 1rem 0;
+}
+.vb-notice {
+  color: #075b47;
+  background: #e4f8ed;
+}
+.vb-error {
+  color: #92302f;
+  background: #fff0ed;
+}
+.vb-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  width: min(100%, 460px);
+}
+.vb-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.vb-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: #55647e;
+  cursor: pointer;
+}
+.vb-close svg {
+  width: 20px;
+  height: 20px;
+}
+.vb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vb-field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.vb-field label span {
+  color: #c81e2b;
+}
+.vb-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #60718d;
+}
+.vb-field-error {
+  margin: 0;
+  font-size: 12px;
+  color: #b92334;
+}
+.vb-delete-text {
+  margin: 0;
+  font-size: 14px;
+}

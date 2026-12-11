@@ -45,7 +45,7 @@
   },
   "access": {
     "title": "Fikirana",
-    "description": "Farito ny ora fisoratana anarana, ny faritry ny ora, izay azon'ny andraikitra tsirairay atao, ary jereo ny fanovana rehetra.",
+    "description": "Fikiran'ny rindranasa, zon'ny fidirana, karatry ny mpitsidika ary tantaran'ny fanovana.",
     "rolesTitle": "Fahazoan-dalana isaky ny andraikitra",
     "rolesDescription": "Farito ny fidirana amin'ny asa rehetra.",
     "accountsTitle": "Kaonty",
@@ -93,6 +93,7 @@
       "books": "Boky",
       "checkins": "Fisoratana anarana",
       "profile": "Ny mombamomba ahy",
+      "visitors": "Karatry ny mpitsidika",
       "settings": "Fikirana sy kaonty"
     },
     "actions": {
@@ -105,7 +106,8 @@
       "history": "Tantara sy fanavaozana",
       "manage": "Hitantana fidirana",
       "editOwnProfile": "Hanova ny mombamomba azy",
-      "verify": "Fanamarinana karatra (fampiharana finday)"
+      "verify": "Fanamarinana karatra (fampiharana finday)",
+      "manageBadges": "Hitantana sy hanao printy"
     }
   },
   "auditLog": {
@@ -151,7 +153,8 @@
       "checkins": "Fisoratana anarana",
       "volunteers": "Mpilatsaka an-tsitrapo",
       "book_loans": "Fampindramam-boky",
-      "app_settings": "Fikirana"
+      "app_settings": "Fikirana",
+      "visitor_badges": "Karatry ny mpitsidika"
     },
     "entityGroups": {
       "users": "Kaonty",
@@ -212,6 +215,12 @@
       },
       "timezone": {
         "updated": "Novaina ny faritry ny ora"
+      },
+      "visitor_badge": {
+        "created": "Karatry ny mpitsidika noforonina",
+        "updated": "Karatry ny mpitsidika novaina",
+        "deleted": "Karatry ny mpitsidika voafafa",
+        "verified": "Karatry ny mpitsidika voamarina"
       }
     },
     "sentences": {
@@ -283,6 +292,15 @@
       },
       "timezone": {
         "updated": "Faritry ny ora: {{before}} ho {{after}}"
+      },
+      "visitor_badge": {
+        "created": "Karatry ny mpitsidika vaovao",
+        "updated": {
+          "one": "Saha {{count}} novaina: {{fields}}",
+          "other": "Saha {{count}} novaina: {{fields}}"
+        },
+        "deleted": "Karatry ny mpitsidika nesorina",
+        "verified": "Karatry ny mpitsidika voamarina: {{status}}"
       }
     },
     "detail": {
@@ -903,6 +921,62 @@
   "visitors": {
     "formAccepts": "Mandray mpitsidika",
     "formAcceptsHint": "Afaka misoratra anarana amin'ity hetsika ity ny karatry ny mpitsidika. Raha tsy izany, ny karatry ny mpikambana ihany no ekena.",
-    "mark": "Mpitsidika"
+    "mark": "Mpitsidika",
+    "badges": {
+      "tab": "Karatry ny mpitsidika",
+      "title": "Karatry ny mpitsidika",
+      "description": "Tsy manonona olona ny karatry ny mpitsidika. Azo ampiasaina imbetsaka izy, amin'ireo hetsika mandray mpitsidika.",
+      "printSelection": "Ataovy printy ny voafidy ({{count}})",
+      "add": "+ Hanampy karatra",
+      "empty": "Mbola tsy misy karatry ny mpitsidika.",
+      "selectAll": "Fidio ny karatra rehetra",
+      "select": "Fidio {{label}}",
+      "columns": {
+        "number": "Laharana",
+        "label": "Anarana",
+        "status": "Sata",
+        "lastUse": "Fampiasana farany",
+        "actions": "Asa"
+      },
+      "active": "Mandeha",
+      "inactive": "Tsy mandeha",
+      "today": "Androany, {{time}}",
+      "neverUsed": "Mbola tsy nampiasaina",
+      "rename": "Ovay anarana",
+      "deactivate": "Atsahatra",
+      "reactivate": "Ampandehanina indray",
+      "print": "Ataovy printy",
+      "deleteDisabled": "Manana fisoratana anarana ity karatra ity: tsy azo fafana",
+      "deleteRule": "Tsy azo fafana ny karatra manana fisoratana anarana. Atsaharo izy mba tsy hampiasana azy intsony.",
+      "addTitle": "Hanampy karatry ny mpitsidika",
+      "renameTitle": "Ovay ny anaran'ny karatry ny mpitsidika",
+      "defaultLabel": "Mpitsidika {{number}}",
+      "numberHint": "Ny rindranasa no manome ny laharana {{number}}.",
+      "save": "Tehirizo",
+      "deleteTitle": "Hofafana ve ny karatra \"{{label}}\"?",
+      "deleteText": "Tsy manana fisoratana anarana ity karatra ity. Voafafa tanteraka izy ary tsy mandeha intsony ny karatra natonta.",
+      "deletePermanently": "Fafao tanteraka",
+      "created": "Noforonina {{label}}.",
+      "renamed": "Lasa {{label}} ny anaran'ny karatra.",
+      "deactivated": "Natsahatra {{label}}: tsy afaka misoratra anarana intsony.",
+      "reactivated": "Mandeha indray {{label}}.",
+      "deleted": "Voafafa {{label}}.",
+      "errors": {
+        "labelRequired": "Ampidiro anarana misy litera 1 ka hatramin'ny {{max}}.",
+        "labelTaken": "Efa misy karatry ny mpitsidika manana io anarana io.",
+        "hasCheckins": "Manana fisoratana anarana ity karatra ity: tsy azo fafana. Atsaharo izy mba tsy hampiasana azy intsony.",
+        "notFound": "Tsy misy intsony ity karatry ny mpitsidika ity.",
+        "generic": "Tsy voatahiry ny fanovana. Andramo indray."
+      }
+    },
+    "card": {
+      "word": "MPITSIDIKA",
+      "giveBack": "Avereno eo amin'ny fandraisana ity karatra ity rehefa miala ianao azafady.",
+      "kind": "KARATRY NY MPITSIDIKA",
+      "scan": "Scan-eo eo amin'ny efijery fisoratana anarana ity kaody ity."
+    },
+    "viewer": {
+      "title": "Karatry ny mpitsidika"
+    }
   }
 }

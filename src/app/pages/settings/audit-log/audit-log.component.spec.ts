@@ -87,8 +87,8 @@ describe('AuditLogComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('knows the entity of each of the 27 log types', () => {
-    expect(AUDIT_LOG_TYPES.length).toBe(27);
+  it('knows the entity of each of the 31 log types', () => {
+    expect(AUDIT_LOG_TYPES.length).toBe(31);
     for (const type of AUDIT_LOG_TYPES) {
       expect(AUDIT_LOG_ENTITIES).toContain(entityOfType(type));
     }
@@ -98,6 +98,7 @@ describe('AuditLogComponent', () => {
     expect(entityOfType('checkin_schedule.updated')).toBe('app_settings');
     expect(entityOfType('timezone.updated')).toBe('app_settings');
     expect(entityOfType('card_print')).toBe('members');
+    expect(entityOfType('visitor_badge.verified')).toBe('visitor_badges');
   });
 
   it('loads the first page of 25 without a filter, then shows one row for each log', () => {
@@ -262,7 +263,7 @@ describe('AuditLogComponent', () => {
   it('lists only the log types of the selected record type', () => {
     fixture.detectChanges();
     expect(component.typeGroups.map(group => group.entity)).toEqual([...AUDIT_LOG_ENTITIES]);
-    expect(component.typeGroups.flatMap(group => group.types).length).toBe(27);
+    expect(component.typeGroups.flatMap(group => group.types).length).toBe(31);
 
     component.entity = 'checkins';
     expect(component.typeGroups).toEqual([

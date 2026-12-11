@@ -34,6 +34,20 @@
     >
       {{ 'auditLog.tabs.access' | translate }}
     </button>
+    @if (auth.can('visitors.badges')) {
+      <button
+        z-button
+        zType="ghost"
+        class="acm-btn acm-btn--ghost"
+        type="button"
+        role="tab"
+        [attr.aria-selected]="pageTab === 'badges'"
+        [class.selected]="pageTab === 'badges'"
+        (click)="pageTab = 'badges'"
+      >
+        {{ 'visitors.badges.tab' | translate }}
+      </button>
+    }
     <button
       z-button
       zType="ghost"
@@ -55,6 +69,8 @@
 
   @if (pageTab === 'logs') {
     <app-audit-log [accounts]="accounts" />
+  } @else if (pageTab === 'badges' && auth.can('visitors.badges')) {
+    <app-visitor-badges />
   } @else if (pageTab === 'access') {
     @if (message && message !== 'access.created') {
       <div class="access-notice" role="status">{{ message | translate }}</div>

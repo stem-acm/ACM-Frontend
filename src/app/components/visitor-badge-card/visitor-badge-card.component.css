@@ -1,0 +1,100 @@
+/* The size of the member card: 13.1 cm wide (≃ 495 px), with the ratio of an ID-1 card. */
+.visitor-card {
+  box-sizing: border-box;
+  width: 495px;
+  height: 312px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid #8a94a6;
+  border-radius: 6px;
+  background: #fff;
+  color: #172a4a;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.visitor-card--front {
+  display: flex;
+  flex-direction: column;
+}
+.visitor-card__band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: #173f87;
+  color: #fff;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.visitor-card__logo {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  padding: 3px;
+  border-radius: 6px;
+  background: #fff;
+}
+.visitor-card__logo ::ng-deep img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.visitor-card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.visitor-card__word {
+  color: #b3141a;
+  font-size: 54px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.visitor-card__label {
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 26px;
+  font-weight: 700;
+}
+.visitor-card__foot {
+  padding: 9px 20px;
+  border-top: 1px solid #dce3ef;
+  color: #4a5c7a;
+  font-size: 12px;
+  text-align: center;
+}
+.visitor-card--back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px;
+}
+.visitor-card__back-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.visitor-card__kind {
+  color: #b3141a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.visitor-card__number {
+  font-size: 34px;
+  font-weight: 800;
+}
+.visitor-card__scan {
+  max-width: 170px;
+  color: #4a5c7a;
+  font-size: 13px;
+}

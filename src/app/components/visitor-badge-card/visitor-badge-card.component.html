@@ -1,0 +1,24 @@
+<div class="flex justify-center gap-1 my-2">
+  <!-- Front. Same width as the member card (13.1 cm ≃ w-124). -->
+  <div class="visitor-card visitor-card--front" data-testid="visitor-badge-front">
+    <div class="visitor-card__band">
+      <span class="visitor-card__logo"><app-acm-logo /></span>
+      <span>AMERICAN CORNER MAHAJANGA</span>
+    </div>
+    <div class="visitor-card__body">
+      <span class="visitor-card__word">{{ 'visitors.card.word' | translate }}</span>
+      <span class="visitor-card__label">{{ badge.label }}</span>
+    </div>
+    <div class="visitor-card__foot">{{ 'visitors.card.giveBack' | translate }}</div>
+  </div>
+
+  <!-- Back. -->
+  <div class="visitor-card visitor-card--back" data-testid="visitor-badge-back">
+    <app-qr-code [data]="qrData" />
+    <div class="visitor-card__back-text">
+      <span class="visitor-card__kind">{{ 'visitors.card.kind' | translate }}</span>
+      <span class="visitor-card__number">N° {{ number }}</span>
+      <span class="visitor-card__scan">{{ 'visitors.card.scan' | translate }}</span>
+    </div>
+  </div>
+</div>

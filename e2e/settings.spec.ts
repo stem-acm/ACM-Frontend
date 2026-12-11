@@ -661,8 +661,9 @@ test.describe('F11 Settings', () => {
     const member = await api.createMember();
     try {
       await openAccess(page);
+      // The Username header also holds its sort mark.
       await expect(page.getByRole('columnheader')).toHaveText([
-        'Username',
+        /Username/,
         'Email',
         'Role',
         'Member',

@@ -15,7 +15,13 @@
           <div>
             <strong>{{ loan.bookTitle }}</strong>
             <span>
-              {{ loan.registrationNumber }}
+              <a
+                [routerLink]="['/profil', loan.registrationNumber]"
+                target="_blank"
+                rel="noopener"
+                class="hover:underline hover:underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+                >{{ loan.registrationNumber }}</a
+              >
               @if (loan.Member) {
                 · {{ loan.Member.firstName }} {{ loan.Member.lastName }}
               }
@@ -83,7 +89,15 @@
         @for (loan of data; track loan.id) {
           <tr>
             <td>
-              <strong>{{ loan.registrationNumber }}</strong>
+              <strong>
+                <a
+                  [routerLink]="['/profil', loan.registrationNumber]"
+                  target="_blank"
+                  rel="noopener"
+                  class="hover:underline hover:underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >{{ loan.registrationNumber }}</a
+                >
+              </strong>
               @if (loan.Member) {
                 <small class="books-member-name">
                   {{ loan.Member.firstName }} {{ loan.Member.lastName }}

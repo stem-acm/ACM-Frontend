@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 
 import { BookLoan } from '@/app/interfaces/book-loan';
@@ -35,6 +36,7 @@ describe('TableBookLoansComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TableBookLoansComponent, TranslateModule.forRoot()],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TableBookLoansComponent);

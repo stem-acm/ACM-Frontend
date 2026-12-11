@@ -922,6 +922,25 @@
     "formAccepts": "Mandray mpitsidika",
     "formAcceptsHint": "Afaka misoratra anarana amin'ity hetsika ity ny karatry ny mpitsidika. Raha tsy izany, ny karatry ny mpikambana ihany no ekena.",
     "mark": "Mpitsidika",
+    "welcome": "Tongasoa ny mpitsidika",
+    "pill": "Mpitsidika",
+    "kiosk": {
+      "note": "Ny karatry ny mpitsidika dia tsy mandeha afa-tsy amin'ireo hetsika misy marika \"Tongasoa ny mpitsidika\". Tsy miova ny dingana hafa: ora fialana, avy eo scan.",
+      "refusedTitle": "Tsy mandray mpitsidika ity hetsika ity",
+      "refusedMessage": "Mifidiana hetsika misy marika \"Tongasoa ny mpitsidika\".",
+      "backToActivities": "Hiverina any amin'ny hetsika",
+      "inactiveTitle": "Karatry ny mpitsidika tsy mandeha",
+      "inactiveMessage": "Tsy mandeha ity karatry ny mpitsidika ity. Manontania eo amin'ny fandraisana azafady.",
+      "welcome": "Tongasoa, mpitsidika!",
+      "badge": "Karatra: {{label}}",
+      "activityLeaving": "{{activity}} · miala amin'ny {{time}}"
+    },
+    "history": {
+      "groupLabel": "Karazana fisoratana anarana",
+      "all": "Rehetra",
+      "members": "Mpikambana",
+      "visitors": "Mpitsidika"
+    },
     "badges": {
       "tab": "Karatry ny mpitsidika",
       "title": "Karatry ny mpitsidika",

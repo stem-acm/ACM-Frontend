@@ -106,6 +106,8 @@ export interface ActivityInput {
   endDate: string | null;
   /** Active by default in the API (stem-acm/ACM-Backend#92). */
   isActive?: boolean;
+  /** A visitor badge can check in on it (stem-acm/ACM-Backend#56). Off by default. */
+  acceptsVisitors?: boolean;
 }
 
 export interface Activity extends Partial<Omit<ActivityInput, 'name'>> {
@@ -131,11 +133,26 @@ export type CheckinSchedule = Record<
 export interface Checkin {
   id: number;
   registrationNumber: number;
+  visitorBadgeId?: number | null;
   activityId: number;
   checkInTime: string;
   checkOutTime: string | null;
   Member?: Member | null;
+  VisitorBadge?: { id: number; label: string } | null;
   Activity?: Activity | null;
+}
+
+/** A visitor badge (stem-acm/ACM-Backend#56): a numbered badge that names no person. */
+export interface VisitorBadge {
+  id: number;
+  label: string;
+  isActive: boolean;
+}
+
+/** Content of a visitor badge QR code. */
+export interface VisitorQrPayload {
+  visitorBadgeId: number;
+  signature: string;
 }
 
 /** A unique, alphanumeric suffix for test data names. */
@@ -382,6 +399,32 @@ export class ApiHelper {
   async getMemberCheckins(registrationNumber: number): Promise<Checkin[]> {
     const { data } = await this.getPage<Checkin>(
       `checkins?limit=100&memberId=${registrationNumber}`,
+    );
+    return data;
+  }
+
+  /** Creates a visitor badge with a unique label (POST /api/visitor-badges). */
+  async createVisitorBadge(label = `E2e visitor ${uniqueSuffix()}`): Promise<VisitorBadge> {
+    return this.post<VisitorBadge>('visitor-badges', { label });
+  }
+
+  /** GET /api/visitor-badges/:id/qr-code: the JSON a printed visitor badge holds. */
+  async fetchVisitorQrPayload(id: number): Promise<VisitorQrPayload> {
+    return this.get<VisitorQrPayload>(`visitor-badges/${id}/qr-code`);
+  }
+
+  /** Deletes a test visitor badge if it still exists. It must have no check-in left. */
+  async deleteVisitorBadgeIfExists(id: number): Promise<void> {
+    const status = await this.deleteStatus(`visitor-badges/${id}`);
+    if (status !== 200 && status !== 404) {
+      throw new Error(`DELETE visitor-badges/${id} answered ${status}`);
+    }
+  }
+
+  /** Visitor check-ins of an activity (GET /api/checkins?kind=visitor&activityId=…). */
+  async getVisitorCheckins(activityId: number): Promise<Checkin[]> {
+    const { data } = await this.getPage<Checkin>(
+      `checkins?limit=100&kind=visitor&activityId=${activityId}`,
     );
     return data;
   }

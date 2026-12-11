@@ -1,8 +1,27 @@
 <div class="acm-page">
-  <div class="flex justify-between items-center">
+  <div class="flex flex-wrap justify-between items-center gap-4">
     <h1 class="text-xl font-bold text-primary my-4">
       {{ 'pages.membersInRoom' | translate }}
     </h1>
+    <!-- Members, visitor badges or both (#138). -->
+    <div
+      role="group"
+      [attr.aria-label]="'visitors.history.groupLabel' | translate"
+      class="flex gap-2"
+      data-testid="checkin-kind-filter"
+    >
+      @for (option of kinds; track option.value) {
+        <button
+          type="button"
+          class="acm-kind-pill"
+          [class.acm-kind-pill--active]="kind === option.value"
+          [attr.aria-pressed]="kind === option.value"
+          (click)="setKind(option.value)"
+        >
+          {{ option.label | translate }}
+        </button>
+      }
+    </div>
   </div>
 
   <div class="flex flex-wrap items-center justify-between gap-3 pb-4 bg-white dark:bg-gray-900">

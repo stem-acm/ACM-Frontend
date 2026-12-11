@@ -922,6 +922,25 @@
     "formAccepts": "Accepte les visiteurs",
     "formAcceptsHint": "Un badge visiteur peut pointer sur cette activité. Sinon, seuls les badges de membre sont acceptés.",
     "mark": "Visiteurs",
+    "welcome": "Visiteurs bienvenus",
+    "pill": "Visiteur",
+    "kiosk": {
+      "note": "Un badge visiteur ne fonctionne que sur les activités marquées « Visiteurs bienvenus ». Les autres étapes ne changent pas : heure de départ, puis scan.",
+      "refusedTitle": "Cette activité n'accepte pas les visiteurs",
+      "refusedMessage": "Choisissez une activité marquée « Visiteurs bienvenus ».",
+      "backToActivities": "Retour aux activités",
+      "inactiveTitle": "Badge visiteur inactif",
+      "inactiveMessage": "Ce badge visiteur est inactif. Veuillez vous adresser à l'accueil.",
+      "welcome": "Bienvenue, visiteur !",
+      "badge": "Badge : {{label}}",
+      "activityLeaving": "{{activity}} · départ à {{time}}"
+    },
+    "history": {
+      "groupLabel": "Type de pointage",
+      "all": "Tous",
+      "members": "Membres",
+      "visitors": "Visiteurs"
+    },
     "badges": {
       "tab": "Badges visiteurs",
       "title": "Badges visiteurs",

@@ -29,6 +29,14 @@ export function memberName(
   return `${member?.lastName ?? ''} ${member?.firstName ?? ''}`.trim();
 }
 
+/** The sort name of a check-in: the member name, or the label of a visitor badge (#138). */
+export function checkinPersonName(checkin: {
+  Member?: { firstName?: string; lastName?: string | null } | null;
+  VisitorBadge?: { label: string } | null;
+}): string {
+  return checkin.VisitorBadge?.label ?? memberName(checkin.Member);
+}
+
 /** Sort the full filtered list before slicing it into pages; never mutate API or selection objects. */
 export function sortTableRows<T>(
   rows: readonly T[],

@@ -38,3 +38,170 @@
   font-style: normal;
   color: #5f5e5a;
 }
+
+.christmas-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.illustrated-garland {
+  position: absolute;
+  inset: 6px 8px auto;
+  height: clamp(18px, 3vw, 32px);
+  background-repeat: repeat-x;
+  background-position: left center;
+  background-size: auto 100%;
+}
+
+.illustrated-garland[data-edge='bottom'] {
+  top: auto;
+  bottom: 6px;
+  transform: rotate(180deg);
+}
+
+.illustrated-garland[data-edge='left'],
+.illustrated-garland[data-edge='right'] {
+  inset: 8px auto auto 6px;
+  width: calc(100dvh - 16px);
+  transform-origin: top left;
+}
+
+.illustrated-garland[data-edge='left'] {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.illustrated-garland[data-edge='right'] {
+  right: 6px;
+  left: auto;
+  transform: rotate(-90deg) translateY(-100%);
+  transform-origin: top right;
+}
+
+.christmas-tree,
+.christmas-santa {
+  position: absolute;
+  bottom: 12px;
+  width: auto;
+}
+
+.christmas-tree {
+  left: 10px;
+  height: min(clamp(64px, 14vw, 155px), 17dvh);
+}
+
+.christmas-santa {
+  right: 5px;
+  height: min(clamp(86px, 21vw, 205px), 23dvh);
+}
+
+.garland {
+  position: absolute;
+  z-index: 1;
+  inset: 3px 12px auto;
+  display: flex;
+  justify-content: space-between;
+  border-top: 2px solid #25483b;
+}
+
+.garland[data-edge='bottom'] {
+  top: auto;
+  bottom: 3px;
+  transform: rotate(180deg);
+}
+
+.garland[data-edge='left'],
+.garland[data-edge='right'] {
+  inset: 14px auto 14px 3px;
+  flex-direction: column;
+  border: 0;
+  border-left: 2px solid #25483b;
+}
+
+.garland[data-edge='right'] {
+  right: 3px;
+  left: auto;
+  transform: rotate(180deg);
+}
+
+.garland-bulb {
+  position: relative;
+  width: 7px;
+  height: 11px;
+  margin-top: 2px;
+  border-radius: 45% 45% 55% 55%;
+  color: #f04857;
+  background: currentColor;
+  box-shadow:
+    inset 2px 1px 2px #ffffffa6,
+    0 0 8px currentColor;
+  animation: garland-glow 3.6s ease-in-out infinite;
+}
+
+.garland-bulb::before {
+  position: absolute;
+  inset: -3px 1px auto;
+  height: 4px;
+  border-radius: 2px;
+  background: #25483b;
+  content: '';
+}
+
+.garland-bulb:nth-child(4n + 2) {
+  color: #ffb924;
+}
+.garland-bulb:nth-child(4n + 3) {
+  color: #24bf82;
+}
+.garland-bulb:nth-child(4n + 4) {
+  color: #538cff;
+}
+
+.garland[data-edge='left'] .garland-bulb,
+.garland[data-edge='right'] .garland-bulb {
+  margin: 0 0 0 3px;
+  transform: rotate(-90deg);
+}
+
+.snowflake {
+  position: absolute;
+  top: -10px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #374151;
+  opacity: 0.46;
+  animation: snow-fall linear infinite;
+}
+
+@keyframes garland-glow {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.36;
+  }
+}
+
+@keyframes snow-fall {
+  to {
+    transform: translate(var(--drift), calc(100dvh + 20px));
+  }
+}
+
+@media (max-width: 640px), (max-height: 540px) {
+  .garland-bulb:nth-child(n + 17) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garland-bulb {
+    animation: none;
+  }
+  .snowflake {
+    display: none;
+  }
+}

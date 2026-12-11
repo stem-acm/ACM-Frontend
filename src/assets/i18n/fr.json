@@ -164,7 +164,8 @@
       "checkins": "Présences",
       "volunteers": "Bénévoles",
       "book_loans": "Emprunts",
-      "app_settings": "Paramètres"
+      "app_settings": "Paramètres",
+      "visitor_badges": "Badges visiteurs"
     },
     "parentKinds": {
       "members": "le membre",
@@ -925,7 +926,6 @@
     "welcome": "Visiteurs bienvenus",
     "pill": "Visiteur",
     "kiosk": {
-      "note": "Un badge visiteur ne fonctionne que sur les activités marquées « Visiteurs bienvenus ». Les autres étapes ne changent pas : heure de départ, puis scan.",
       "refusedTitle": "Cette activité n'accepte pas les visiteurs",
       "refusedMessage": "Choisissez une activité marquée « Visiteurs bienvenus ».",
       "backToActivities": "Retour aux activités",
@@ -966,7 +966,6 @@
       "reactivate": "Réactiver",
       "print": "Imprimer",
       "deleteDisabled": "Ce badge a des pointages : il ne peut pas être supprimé",
-      "deleteRule": "Un badge qui a des pointages ne peut pas être supprimé. Désactivez-le pour arrêter son utilisation.",
       "addTitle": "Ajouter un badge visiteur",
       "renameTitle": "Renommer le badge visiteur",
       "defaultLabel": "Visiteur {{number}}",

@@ -17,19 +17,20 @@ export class CheckinService {
     return this.http.post<HttpResult<Checkin>>(`${this.URL}/checkins`, badgeData);
   }
 
-  getAllCheckin(offset = 0, limit = 100) {
+  /** `kind` keeps the check-ins of the members or of the visitor badges only (#138). */
+  getAllCheckin(offset = 0, limit = 100, kind?: 'member' | 'visitor') {
     return this.http.get<HttpResult<Checkin[]>>(
-      `${this.URL}/checkins?offset=${offset}&limit=${limit}`,
+      `${this.URL}/checkins?offset=${offset}&limit=${limit}${kind ? `&kind=${kind}` : ''}`,
     );
   }
 
   /** Read every API page so combined history filters and totals include all records. */
-  getEveryCheckin() {
+  getEveryCheckin(kind?: 'member' | 'visitor') {
     const limit = 100;
-    return this.getAllCheckin(0, limit).pipe(
+    return this.getAllCheckin(0, limit, kind).pipe(
       expand((result, index) =>
         result.success && result.pagination?.hasMore
-          ? this.getAllCheckin((index + 1) * limit, limit)
+          ? this.getAllCheckin((index + 1) * limit, limit, kind)
           : EMPTY,
       ),
       reduce((all, page) => ({

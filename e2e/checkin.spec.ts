@@ -1000,8 +1000,10 @@ test.describe('F7 Check-in of a visitor badge (#138)', () => {
         await openCheckin(page, clock.now, JSON.stringify(payload));
 
         // The mark is on the activity that accepts visitors only.
-        await expect(activityTile(page, scene.open)).toContainText('Visitors welcome');
-        await expect(activityTile(page, scene.closed)).not.toContainText('Visitors welcome');
+        await expect(activityTile(page, scene.open).getByLabel('Visitors welcome')).toBeVisible();
+        await expect(activityTile(page, scene.closed).getByLabel('Visitors welcome')).toHaveCount(
+          0,
+        );
 
         const post = checkinPost(page);
         await chooseActivityAndScan(page, scene.open);
@@ -1050,7 +1052,7 @@ test.describe('F7 Check-in of a visitor badge (#138)', () => {
 
       await page.getByRole('button', { name: 'Back to the activities' }).click();
       await expect(stepHeading(page, CHOOSE_ACTIVITY)).toBeVisible();
-      await expect(activityTile(page, scene.open)).toContainText('Visitors welcome');
+      await expect(activityTile(page, scene.open).getByLabel('Visitors welcome')).toBeVisible();
 
       expect(await api.getVisitorCheckins(scene.closed.id)).toHaveLength(0);
     } finally {

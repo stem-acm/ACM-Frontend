@@ -133,21 +133,27 @@
         [class.selected]="isActivitySelected(activity)"
         (click)="toggleActivity(activity)"
       >
-        <!-- A visitor badge is accepted on this activity (#138): a subtle mark, no pill. -->
-        <span
-          *ngIf="activity.acceptsVisitors"
-          class="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 text-[11px] font-medium text-[#60718d]"
-          data-testid="visitors-welcome"
-        >
-          <app-visitor-icon [size]="13" />{{ 'visitors.welcome' | translate }}
-        </span>
         <div
           class="activity-tile-emoji relative w-full aspect-square flex justify-center items-center text-8xl pb-4 rounded-2xl bg-gray-200/90 hover:bg-[#173f87]"
         >
           {{ activity.emoji || '😊' }}
+          <!--
+            A visitor badge is accepted on this activity (#138): the picture of a visitor badge
+            on the top right corner of the square, a little over its edge.
+          -->
+          <app-visitor-badge-icon
+            *ngIf="activity.acceptsVisitors"
+            class="tile-visitor-badge"
+            role="img"
+            [attr.aria-label]="'visitors.welcome' | translate"
+            [attr.title]="'visitors.welcome' | translate"
+            data-testid="visitors-welcome"
+          />
+          <!-- The star goes to the left corner when the visitor badge has the right one. -->
           <app-star
             *ngIf="christmas && activity.id === starActivityId"
             class="tile-star"
+            [class.tile-star--left]="activity.acceptsVisitors"
             [size]="40"
             [glint]="true"
           />
@@ -157,10 +163,6 @@
         </div>
       </div>
     </ng-template>
-
-    <p class="mt-6 text-sm text-[#4a5c7a] text-center" data-testid="visitors-kiosk-note">
-      {{ 'visitors.kiosk.note' | translate }}
-    </p>
 
     <!-- <div class="navigation">
       <button class="nav-button next" (click)="nextStep()" [disabled]="selectedActivities.length === 0">

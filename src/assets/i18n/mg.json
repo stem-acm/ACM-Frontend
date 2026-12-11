@@ -164,7 +164,8 @@
       "checkins": "Fisoratana anarana",
       "volunteers": "Mpilatsaka an-tsitrapo",
       "book_loans": "Fampindramam-boky",
-      "app_settings": "Fikirana"
+      "app_settings": "Fikirana",
+      "visitor_badges": "Karatry ny mpitsidika"
     },
     "parentKinds": {
       "members": "ny mpikambana",
@@ -925,7 +926,6 @@
     "welcome": "Tongasoa ny mpitsidika",
     "pill": "Mpitsidika",
     "kiosk": {
-      "note": "Ny karatry ny mpitsidika dia tsy mandeha afa-tsy amin'ireo hetsika misy marika \"Tongasoa ny mpitsidika\". Tsy miova ny dingana hafa: ora fialana, avy eo scan.",
       "refusedTitle": "Tsy mandray mpitsidika ity hetsika ity",
       "refusedMessage": "Mifidiana hetsika misy marika \"Tongasoa ny mpitsidika\".",
       "backToActivities": "Hiverina any amin'ny hetsika",
@@ -966,7 +966,6 @@
       "reactivate": "Ampandehanina indray",
       "print": "Ataovy printy",
       "deleteDisabled": "Manana fisoratana anarana ity karatra ity: tsy azo fafana",
-      "deleteRule": "Tsy azo fafana ny karatra manana fisoratana anarana. Atsaharo izy mba tsy hampiasana azy intsony.",
       "addTitle": "Hanampy karatry ny mpitsidika",
       "renameTitle": "Ovay ny anaran'ny karatry ny mpitsidika",
       "defaultLabel": "Mpitsidika {{number}}",

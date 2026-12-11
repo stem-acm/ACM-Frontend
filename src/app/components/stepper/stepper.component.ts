@@ -33,6 +33,7 @@ import { PetalsComponent } from '../christmas/petals.component';
 import { StarComponent } from '../christmas/star.component';
 import { StarBurstComponent } from '../christmas/star-burst.component';
 import { SantaBeanieComponent } from '../christmas/santa-beanie.component';
+import { VisitorBadgeIconComponent } from '../visitor-badge-icon/visitor-badge-icon.component';
 import { VisitorIconComponent } from '../visitor-icon/visitor-icon.component';
 
 /** The message of the API when a check-in names an inactive activity (#204). */
@@ -118,6 +119,7 @@ interface ActivityToDisplay {
     StarComponent,
     StarBurstComponent,
     SantaBeanieComponent,
+    VisitorBadgeIconComponent,
     VisitorIconComponent,
   ],
   templateUrl: './stepper.component.html',

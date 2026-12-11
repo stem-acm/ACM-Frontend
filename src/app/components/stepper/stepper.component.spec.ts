@@ -782,9 +782,16 @@ describe('Stepper', () => {
 
       const marks = element().querySelectorAll('[data-testid="visitors-welcome"]');
       expect(marks.length).toBe(1);
-      expect(marks[0].textContent).toContain('visitors.welcome');
+      // The picture of a visitor badge, named for the screen readers.
+      expect(marks[0].tagName.toLowerCase()).toBe('app-visitor-badge-icon');
+      expect(marks[0].querySelector('svg')).not.toBeNull();
+      expect(marks[0].getAttribute('role')).toBe('img');
+      expect(marks[0].getAttribute('aria-label')).toBe('visitors.welcome');
       expect(marks[0].closest('.activity-tile')?.textContent).toContain('Open lab');
-      expect(element().querySelector('[data-testid="visitors-kiosk-note"]')).not.toBeNull();
+      // On the top right corner of the square of the activity.
+      expect(marks[0].parentElement?.classList).toContain('activity-tile-emoji');
+      expect(marks[0].classList).toContain('tile-visitor-badge');
+      expect(element().querySelector('[data-testid="visitors-kiosk-note"]')).toBeNull();
     });
   });
 });

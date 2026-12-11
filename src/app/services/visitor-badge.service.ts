@@ -12,8 +12,9 @@ export class VisitorBadgeService {
   private http = inject(HttpClient);
   private URL = `${environment.API_URL}/visitor-badges`;
 
+  /** The badges, and `nextNumber`: the number that the next new badge gets. */
   getVisitorBadges() {
-    return this.http.get<HttpResult<VisitorBadge[]>>(this.URL);
+    return this.http.get<HttpResult<VisitorBadge[]> & { nextNumber?: number }>(this.URL);
   }
 
   createVisitorBadge(label: string) {

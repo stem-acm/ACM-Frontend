@@ -8,6 +8,7 @@ import { TableLoadingComponent } from '@/app/components/table-loading/table-load
 import { VisitorBadgeViewerComponent } from '@/app/components/visitor-badge-viewer/visitor-badge-viewer.component';
 import { VisitorBadge } from '@/app/interfaces/visitor-badge';
 import { VisitorBadgeService } from '@/app/services/visitor-badge.service';
+import { DateUtil } from '@/app/utils/date.util';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardCardComponent } from '@/shared/components/card';
 import { ZardInputComponent } from '@/shared/components/input';
@@ -48,6 +49,7 @@ const API_ERRORS: Record<string, string> = {
 export class VisitorBadgesComponent implements OnInit {
   private visitorBadgeService = inject(VisitorBadgeService);
   private translate = inject(TranslateService);
+  private dateUtil = inject(DateUtil);
 
   readonly labelMax = VISITOR_BADGE_LABEL_MAX;
   readonly columns = [
@@ -97,6 +99,7 @@ export class VisitorBadgesComponent implements OnInit {
           return;
         }
         this.badges = result.data ?? [];
+        this.nextBadgeNumber = result.nextNumber ?? null;
         const ids = new Set(this.badges.map(badge => badge.id));
         this.selected = new Set([...this.selected].filter(id => ids.has(id)));
       },
@@ -119,7 +122,7 @@ export class VisitorBadgesComponent implements OnInit {
     if (date.isSame(dayjs(), 'day')) {
       return this.translate.instant('visitors.badges.today', { time: date.format('HH:mm') });
     }
-    return date.format('D MMM YYYY, HH:mm');
+    return this.dateUtil.formatDateTime(badge.lastCheckinAt);
   }
 
   hasCheckins(badge: VisitorBadge): boolean {
@@ -161,9 +164,16 @@ export class VisitorBadgesComponent implements OnInit {
 
   // Add and rename
 
-  /** The next number: the API gives the numbers in order. */
+  /**
+   * The number of the next badge, as the API gives it with the list. A number is never
+   * given again, so after a deletion it is not "the highest number + 1".
+   */
+  private nextBadgeNumber: number | null = null;
+
   get nextNumber(): string {
-    return this.number(Math.max(0, ...this.badges.map(badge => badge.id)) + 1);
+    return this.number(
+      this.nextBadgeNumber ?? Math.max(0, ...this.badges.map(badge => badge.id)) + 1,
+    );
   }
 
   openAdd() {

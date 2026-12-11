@@ -164,7 +164,8 @@
       "checkins": "Check-ins",
       "volunteers": "Volunteers",
       "book_loans": "Book loans",
-      "app_settings": "Settings"
+      "app_settings": "Settings",
+      "visitor_badges": "Visitor badges"
     },
     "parentKinds": {
       "members": "member",
@@ -925,7 +926,6 @@
     "welcome": "Visitors welcome",
     "pill": "Visitor",
     "kiosk": {
-      "note": "A visitor badge works only on the activities marked \"Visitors welcome\". The other steps do not change: leaving time, then scan.",
       "refusedTitle": "This activity does not accept visitors",
       "refusedMessage": "Choose an activity marked \"Visitors welcome\".",
       "backToActivities": "Back to the activities",
@@ -966,7 +966,6 @@
       "reactivate": "Reactivate",
       "print": "Print",
       "deleteDisabled": "This badge has check-ins: it cannot be deleted",
-      "deleteRule": "A badge that has check-ins cannot be deleted. Deactivate it to stop its use.",
       "addTitle": "Add a visitor badge",
       "renameTitle": "Rename the visitor badge",
       "defaultLabel": "Visitor {{number}}",

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { TranslateService } from '@ngx-translate/core';
 import dayjs from 'dayjs';
 import { unitTestProviders } from '@/testing/unit-test-providers';
 import { VisitorBadge } from '@/app/interfaces/visitor-badge';
@@ -70,9 +71,26 @@ describe('VisitorBadgesComponent (#138)', () => {
     expect(cells(unused)[4]).toBe('visitors.badges.neverUsed');
     expect(button(first, 'visitors.badges.deactivate')).toBeTruthy();
     expect(button(inactive, 'visitors.badges.reactivate')).toBeTruthy();
-    expect(element().querySelector('.vb-rule')?.textContent).toContain(
-      'visitors.badges.deleteRule',
-    );
+    expect(element().querySelector('.vb-rule')).toBeNull();
+  });
+
+  it('shows the month of the last use in the language of the user', () => {
+    TestBed.inject(TranslateService).use('fr');
+    fixture.detectChanges();
+    expect(component.lastUse(component.badges[1])).toBe('28 nov. 2026, 10:05');
+    TestBed.inject(TranslateService).use('en');
+    expect(component.lastUse(component.badges[1])).toBe('28 Nov 2026, 10:05');
+  });
+
+  it('announces the number that the API gives, not the highest number + 1', async () => {
+    // The newest badges were deleted: the highest number is 5 and the next badge gets 18.
+    component.load();
+    listRequest().flush({ success: true, message: '', data: badges, nextNumber: 18 });
+    fixture.detectChanges();
+    button(element(), 'visitors.badges.add').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(component.labelForm?.number).toBe('18');
   });
 
   it('disables Delete on a badge that has check-ins, with the reason as its title', () => {

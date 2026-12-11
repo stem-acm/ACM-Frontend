@@ -152,20 +152,46 @@ describe('CheckinHistoryComponent', () => {
       expect(component.displayedCheckins.length).toBe(2);
     });
 
-    it('shows only the visitors, or only the members, and clears the filter', () => {
+    it('asks the API for the visitors, or for the members, and clears the filter', () => {
+      const http = TestBed.inject(HttpTestingController);
+      const answer = (kind: string | null, data: Checkin[]) => {
+        const request = http.expectOne(candidate => candidate.url.includes('/checkins'));
+        expect(new URL(request.request.urlWithParams, 'http://x').searchParams.get('kind')).toBe(
+          kind,
+        );
+        request.flush({ success: true, message: '', data });
+        fixture.detectChanges();
+      };
+
       pills()[2].click();
-      fixture.detectChanges();
+      answer('visitor', [checkins[1]]);
       expect(component.displayedCheckins.map(checkin => checkin.id)).toEqual([2]);
       expect(pills()[2].getAttribute('aria-pressed')).toBe('true');
       expect(component.hasActiveFilters).toBeTrue();
+      // The list of the activities stays the one of the complete history.
+      expect(component.activities.length).toBe(2);
 
       pills()[1].click();
-      fixture.detectChanges();
+      answer('member', [checkins[0]]);
       expect(component.displayedCheckins.map(checkin => checkin.id)).toEqual([1]);
 
       component.clearFilters();
+      answer(null, checkins);
       expect(component.kind).toBe('all');
       expect(component.displayedCheckins.length).toBe(2);
+      http.verify();
+    });
+
+    it('keeps the answer of the last kind when an older request answers late', () => {
+      const http = TestBed.inject(HttpTestingController);
+      pills()[2].click();
+      const visitors = http.expectOne(candidate => candidate.url.includes('kind=visitor'));
+      pills()[1].click();
+      expect(visitors.cancelled).toBeTrue();
+      http
+        .expectOne(candidate => candidate.url.includes('kind=member'))
+        .flush({ success: true, message: '', data: [checkins[0]] });
+      expect(component.displayedCheckins.map(checkin => checkin.id)).toEqual([1]);
     });
 
     it('searches and sorts a visitor row by its label', () => {

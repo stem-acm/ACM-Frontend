@@ -588,6 +588,7 @@ test.describe('F11 Settings', () => {
       await expect(tabs.getByRole('button')).toHaveText([
         'General',
         'Roles and accounts',
+        'Visitor badges',
         'Audit log',
       ]);
       // Settings opens on General: the check-in hours card, then the time zone card.

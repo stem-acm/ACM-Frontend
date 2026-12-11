@@ -5,14 +5,14 @@ import { ZardInputComponent } from '@/shared/components/input';
 import { CardStatisticSkeletonComponent } from '@/app/components/card-statistic-skeleton/card-statistic-skeleton.component';
 import { TableCheckinsComponent } from '@/app/components/table-checkins/table-checkins.component';
 import { TableLoadingComponent } from '@/app/components/table-loading/table-loading.component';
-import { Checkin, isVisitorCheckin } from '@/app/interfaces/checkin';
+import { Checkin } from '@/app/interfaces/checkin';
 import { CheckinService } from '@/app/services/checkin.service';
 import { HttpResult } from '@/app/types/httpResult';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { debounceTime, distinctUntilChanged, Subscription } from 'rxjs';
 import { Subject } from 'rxjs/internal/Subject';
 
 /** The kind of check-in shown by the history (#138). */
@@ -60,6 +60,7 @@ export class CheckinHistoryComponent implements OnInit {
   ];
   public activities: { id: number; name: string }[] = [];
   private searchSubject = new Subject<string>();
+  private checkinsRequest?: Subscription;
 
   public currentPage = 1;
   public pageSize = 10;
@@ -90,31 +91,43 @@ export class CheckinHistoryComponent implements OnInit {
   getCheckins() {
     this.isLoading = true;
     this.loadError = false;
-    this.checkinService.getEveryCheckin().subscribe({
-      next: (result: HttpResult<Checkin[]>) => {
-        if (result.success) {
-          this.allCheckins = result.data || [];
-          const activities = new Map<number, string>();
-          for (const checkin of this.allCheckins) {
-            if (checkin.Activity?.name) {
-              activities.set(checkin.activityId, checkin.Activity.name);
+    // The API filters by kind (#138). A new request replaces the one that is not finished.
+    const kind = this.kind;
+    this.checkinsRequest?.unsubscribe();
+    this.checkinsRequest = this.checkinService
+      .getEveryCheckin(kind === 'all' ? undefined : kind)
+      .subscribe({
+        next: (result: HttpResult<Checkin[]>) => {
+          if (result.success) {
+            this.allCheckins = result.data || [];
+            // The list of the activities comes from the complete history only.
+            if (kind !== 'all') {
+              this.currentPage = 1;
+              this.updateDisplayedCheckins();
+              this.isLoading = false;
+              return;
             }
+            const activities = new Map<number, string>();
+            for (const checkin of this.allCheckins) {
+              if (checkin.Activity?.name) {
+                activities.set(checkin.activityId, checkin.Activity.name);
+              }
+            }
+            this.activities = Array.from(activities, ([id, name]) => ({ id, name })).sort((a, b) =>
+              a.name.localeCompare(b.name),
+            );
+            this.currentPage = 1;
+            this.updateDisplayedCheckins();
+          } else {
+            this.loadError = true;
           }
-          this.activities = Array.from(activities, ([id, name]) => ({ id, name })).sort((a, b) =>
-            a.name.localeCompare(b.name),
-          );
-          this.currentPage = 1;
-          this.updateDisplayedCheckins();
-        } else {
+          this.isLoading = false;
+        },
+        error: () => {
+          this.isLoading = false;
           this.loadError = true;
-        }
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.loadError = true;
-      },
-    });
+        },
+      });
   }
 
   get hasActiveFilters(): boolean {
@@ -128,6 +141,7 @@ export class CheckinHistoryComponent implements OnInit {
   }
 
   clearFilters() {
+    const reload = this.kind !== 'all';
     this.selectedActivityId = null;
     this.kind = 'all';
     this.searchWord = '';
@@ -135,7 +149,11 @@ export class CheckinHistoryComponent implements OnInit {
     this.endDate = '';
     this.currentPage = 1;
     this.searchSubject.next('');
-    this.updateDisplayedCheckins();
+    if (reload) {
+      this.getCheckins();
+    } else {
+      this.updateDisplayedCheckins();
+    }
   }
 
   search(keyWord: string) {
@@ -146,7 +164,7 @@ export class CheckinHistoryComponent implements OnInit {
     if (this.kind === kind) return;
     this.kind = kind;
     this.currentPage = 1;
-    this.updateDisplayedCheckins();
+    this.getCheckins();
   }
 
   onActivityChange() {
@@ -199,9 +217,6 @@ export class CheckinHistoryComponent implements OnInit {
 
     return this.allCheckins.filter(checkin => {
       if (this.selectedActivityId !== null && checkin.activityId !== this.selectedActivityId) {
-        return false;
-      }
-      if (this.kind !== 'all' && isVisitorCheckin(checkin) !== (this.kind === 'visitor')) {
         return false;
       }
       const checkInTime = new Date(checkin.checkInTime);

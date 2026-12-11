@@ -50,6 +50,7 @@ export class AddActivityComponent implements OnChanges, OnInit {
     startTime: '',
     endTime: '',
     isActive: true,
+    acceptsVisitors: false,
   };
 
   public showEmojiPicker = false;
@@ -290,6 +291,7 @@ export class AddActivityComponent implements OnChanges, OnInit {
       startTime: '',
       endTime: '',
       isActive: true,
+      acceptsVisitors: false,
     };
     this.showEmojiPicker = false;
   }
@@ -304,6 +306,7 @@ export class AddActivityComponent implements OnChanges, OnInit {
       this.activity = {
         ...this.activityToUpdate,
         isActive: this.activityToUpdate.isActive !== false,
+        acceptsVisitors: this.activityToUpdate.acceptsVisitors === true,
       };
     } else {
       // Explicitly reset the form when in insert mode
@@ -318,6 +321,7 @@ export class AddActivityComponent implements OnChanges, OnInit {
         startTime: '',
         endTime: '',
         isActive: true,
+        acceptsVisitors: false,
       };
       this.showEmojiPicker = false;
     }
@@ -336,6 +340,7 @@ export class AddActivityComponent implements OnChanges, OnInit {
           startTime: '',
           endTime: '',
           isActive: true,
+          acceptsVisitors: false,
         };
       }
     }
@@ -344,6 +349,7 @@ export class AddActivityComponent implements OnChanges, OnInit {
       this.activity = {
         ...this.activityToUpdate,
         isActive: this.activityToUpdate.isActive !== false,
+        acceptsVisitors: this.activityToUpdate.acceptsVisitors === true,
       };
     }
   }
@@ -459,6 +465,7 @@ export class AddActivityComponent implements OnChanges, OnInit {
             startTime: '',
             endTime: '',
             isActive: true,
+            acceptsVisitors: false,
           };
           this.showEmojiPicker = false;
           this.success.emit(true);
@@ -534,6 +541,7 @@ export class AddActivityComponent implements OnChanges, OnInit {
             startTime: '',
             endTime: '',
             isActive: true,
+            acceptsVisitors: false,
           };
           this.showEmojiPicker = false;
           this.success.emit(true);

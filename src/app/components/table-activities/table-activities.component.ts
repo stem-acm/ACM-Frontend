@@ -12,6 +12,7 @@ import { ToastService } from '@/app/services/toast.service';
 import { HttpResult } from '@/app/types/httpResult';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '@/app/services/auth.service';
+import { VisitorIconComponent } from '../visitor-icon/visitor-icon.component';
 
 @Component({
   selector: 'app-table-activities',
@@ -24,6 +25,7 @@ import { AuthService } from '@/app/services/auth.service';
     TranslateModule,
     ModalAlertComponent,
     CommonModule,
+    VisitorIconComponent,
   ],
   templateUrl: './table-activities.component.html',
   styleUrl: './table-activities.component.css',

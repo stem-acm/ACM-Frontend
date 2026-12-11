@@ -131,4 +131,65 @@ describe('AddActivityComponent', () => {
       expect(update.calls.mostRecent().args[0].isActive).toBeFalse();
     });
   });
+
+  describe('accepts visitors (#138)', () => {
+    const fill = () =>
+      Object.assign(component.activity, {
+        name: 'Robotics',
+        description: 'Description',
+        isPeriodic: true,
+        dayOfWeek: 'tuesday',
+        startTime: '09:00',
+        endTime: '10:00',
+      });
+    const checkbox = () =>
+      fixture.nativeElement.querySelector('#acceptsVisitors') as HTMLInputElement;
+
+    it('is a checkbox under Active, with the classes of Active, off by default', async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const active = fixture.nativeElement.querySelector('#isActive') as HTMLInputElement;
+      expect(checkbox()).not.toBeNull();
+      expect(checkbox().className).toBe(active.className);
+      expect(
+        active.compareDocumentPosition(checkbox()) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(checkbox().getAttribute('aria-describedby')).toBe('acceptsVisitors-hint');
+      expect(component.activity.acceptsVisitors).toBeFalse();
+      expect(checkbox().checked).toBeFalse();
+    });
+
+    it('creates an activity that accepts visitors when it is turned on', () => {
+      const add = spyOn(TestBed.inject(ActivityService), 'addActivity').and.returnValue(NEVER);
+      fill();
+      component.activity.acceptsVisitors = true;
+      component.saveActivity();
+      expect(add.calls.mostRecent().args[0].acceptsVisitors).toBeTrue();
+    });
+
+    it('shows and keeps the value of the activity to update', async () => {
+      const update = spyOn(TestBed.inject(ActivityService), 'updateActivity').and.returnValue(
+        NEVER,
+      );
+      component.mode = 'update';
+      component.activityToUpdate = {
+        id: 5,
+        name: 'Robotics',
+        description: 'Description',
+        isPeriodic: true,
+        dayOfWeek: 'tuesday',
+        startTime: '09:00',
+        endTime: '10:00',
+        isActive: true,
+        acceptsVisitors: true,
+      };
+      component.ngOnInit();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(checkbox().checked).toBeTrue();
+      component.saveActivity();
+      expect(update.calls.mostRecent().args[0].acceptsVisitors).toBeTrue();
+    });
+  });
 });

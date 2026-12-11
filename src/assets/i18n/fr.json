@@ -899,5 +899,10 @@
       "title": "Membres dans la salle ({{count}})",
       "allCheckins": "Toutes les entrées du jour"
     }
+  },
+  "visitors": {
+    "formAccepts": "Accepte les visiteurs",
+    "formAcceptsHint": "Un badge visiteur peut pointer sur cette activité. Sinon, seuls les badges de membre sont acceptés.",
+    "mark": "Visiteurs"
   }
 }

@@ -899,5 +899,10 @@
       "title": "Mpikambana ao an-efitrano ({{count}})",
       "allCheckins": "Ny fidirana rehetra androany"
     }
+  },
+  "visitors": {
+    "formAccepts": "Mandray mpitsidika",
+    "formAcceptsHint": "Afaka misoratra anarana amin'ity hetsika ity ny karatry ny mpitsidika. Raha tsy izany, ny karatry ny mpikambana ihany no ekena.",
+    "mark": "Mpitsidika"
   }
 }

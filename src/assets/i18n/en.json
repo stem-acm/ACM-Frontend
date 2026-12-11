@@ -899,5 +899,10 @@
       "title": "Members in the room ({{count}})",
       "allCheckins": "All of today's check-ins"
     }
+  },
+  "visitors": {
+    "formAccepts": "Accepts visitors",
+    "formAcceptsHint": "A visitor badge can check in on this activity. Without it, only member badges are accepted.",
+    "mark": "Visitors"
   }
 }

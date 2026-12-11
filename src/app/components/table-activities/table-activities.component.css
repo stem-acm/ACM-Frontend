@@ -42,3 +42,18 @@
   background: #f3f4f6;
   border-color: #d1d5db;
 }
+
+/* The activity accepts visitor badges (#138). */
+.acm-activity-visitors {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #173f87;
+  background: #eaf0fa;
+}

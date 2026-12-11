@@ -25,6 +25,11 @@ export interface Activity {
    * no longer offers it (#204). The API makes new activities active by default.
    */
   isActive: boolean;
+  /**
+   * A visitor badge can check in only on an activity that accepts visitors (#138). The API
+   * makes new activities refuse visitors by default.
+   */
+  acceptsVisitors?: boolean;
   /** Number of check-ins of the activity. Only in the list of activities. */
   checkinCount?: number;
   createdBy?: number;

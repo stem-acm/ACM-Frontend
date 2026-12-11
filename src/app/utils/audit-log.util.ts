@@ -54,6 +54,7 @@ export const AUDIT_FIELD_KEYS: Record<AuditLogEntity, Record<string, string>> = 
     isPeriodic: 'forms.periodic',
     dayOfWeek: 'forms.dayOfWeek',
     isActive: 'activityStatus.column',
+    acceptsVisitors: 'visitors.formAccepts',
     startTime: 'forms.startTime',
     endTime: 'forms.endTime',
     startDate: 'forms.startDate',

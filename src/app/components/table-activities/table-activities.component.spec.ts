@@ -187,4 +187,23 @@ describe('TableActivitiesComponent', () => {
       expect(instead).toBeUndefined();
     });
   });
+
+  it('marks the activities that accept visitors (#138)', () => {
+    const activity = (id: number, acceptsVisitors: boolean): Activity => ({
+      id,
+      name: `A${id}`,
+      isPeriodic: true,
+      dayOfWeek: 'everyday',
+      startTime: '08:00:00',
+      endTime: '18:00:00',
+      isActive: true,
+      acceptsVisitors,
+    });
+    fixture.componentRef.setInput('data', [activity(1, true), activity(2, false)]);
+    fixture.detectChanges();
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+    const mark = (row: Element) => row.querySelector('[data-testid="activity-visitors-mark"]');
+    expect(mark(rows[0])?.textContent?.trim()).toBe('visitors.mark');
+    expect(mark(rows[1])).toBeNull();
+  });
 });

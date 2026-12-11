@@ -5,6 +5,7 @@ import { BookLoan } from '@/app/interfaces/book-loan';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 
 type LoanStatus = 'returned' | 'overdue' | 'borrowed';
@@ -16,6 +17,7 @@ type LoanStatus = 'returned' | 'overdue' | 'borrowed';
     TableEmptyComponent,
     TableSortComponent,
     CommonModule,
+    RouterLink,
     TranslateModule,
     ZardButtonComponent,
   ],

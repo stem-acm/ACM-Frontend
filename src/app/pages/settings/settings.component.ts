@@ -31,6 +31,7 @@ import { ZardTableImports } from '@/shared/components/table/table.imports';
 import { AuditLogComponent } from './audit-log/audit-log.component';
 import { CheckinScheduleComponent } from './checkin-schedule/checkin-schedule.component';
 import { GeneralSettingsComponent } from './general-settings/general-settings.component';
+import { VisitorBadgesComponent } from './visitor-badges/visitor-badges.component';
 import { CanDeactivateFn } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -89,6 +90,7 @@ type MemberLinkState = 'none' | 'linked' | 'changed' | 'removed';
     NgIcon,
     MemberNamePipe,
     MemberPhotoPipe,
+    VisitorBadgesComponent,
   ],
   viewProviders: [provideIcons({ lucideLink, lucidePencil, lucideUndo2, lucideUnlink })],
   templateUrl: './settings.component.html',
@@ -104,8 +106,11 @@ export class SettingsComponent implements OnInit {
   private url = `${environment.API_URL}/settings`;
   private savedPolicies = new Map<Role, string>();
 
-  /** Page-level tab: the general settings, roles and accounts, or the audit log. */
-  pageTab: 'general' | 'access' | 'logs' = 'general';
+  /**
+   * Page-level tab: the general settings, roles and accounts, the visitor badges (#138), or
+   * the audit log.
+   */
+  pageTab: 'general' | 'access' | 'badges' | 'logs' = 'general';
   /**
    * The general tab holds the check-in hours and the time zone. Both cards stay mounted
    * (hidden) while another tab is open, to keep their edits.
@@ -216,6 +221,10 @@ export class SettingsComponent implements OnInit {
         ['books.create', 'access.actions.create'],
         ['books.update', 'access.actions.update'],
       ],
+    },
+    {
+      label: 'access.groups.visitors',
+      features: [['visitors.badges', 'access.actions.manageBadges']],
     },
     { label: 'access.groups.settings', features: [['settings.manage', 'access.actions.manage']] },
   ];

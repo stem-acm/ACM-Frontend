@@ -54,6 +54,7 @@ export const AUDIT_FIELD_KEYS: Record<AuditLogEntity, Record<string, string>> = 
     isPeriodic: 'forms.periodic',
     dayOfWeek: 'forms.dayOfWeek',
     isActive: 'activityStatus.column',
+    acceptsVisitors: 'visitors.formAccepts',
     startTime: 'forms.startTime',
     endTime: 'forms.endTime',
     startDate: 'forms.startDate',
@@ -65,6 +66,7 @@ export const AUDIT_FIELD_KEYS: Record<AuditLogEntity, Record<string, string>> = 
   checkins: {
     id: 'forms.id',
     registrationNumber: 'forms.registrationNumber',
+    visitorBadgeId: 'visitors.badges.columns.number',
     activityId: 'forms.activityId',
     checkInTime: 'forms.checkInTime',
     checkOutTime: 'forms.checkOutTime',
@@ -89,6 +91,14 @@ export const AUDIT_FIELD_KEYS: Record<AuditLogEntity, Record<string, string>> = 
     borrowingDate: 'forms.borrowingDate',
     expectedReturnDate: 'forms.expectedReturnDate',
     effectiveReturnDate: 'forms.effectiveReturnDate',
+    createdBy: 'forms.createdBy',
+    createdAt: 'forms.createdAt',
+    updatedAt: 'forms.updatedAt',
+  },
+  visitor_badges: {
+    id: 'visitors.badges.columns.number',
+    label: 'visitors.badges.columns.label',
+    isActive: 'visitors.badges.columns.status',
     createdBy: 'forms.createdBy',
     createdAt: 'forms.createdAt',
     updatedAt: 'forms.updatedAt',
@@ -130,6 +140,7 @@ export const PERMISSION_KEYS: Record<string, [group: string, action: string]> = 
   'books.view': ['books', 'view'],
   'books.create': ['books', 'create'],
   'books.update': ['books', 'update'],
+  'visitors.badges': ['visitors', 'manageBadges'],
   'settings.manage': ['settings', 'manage'],
 };
 
@@ -213,6 +224,9 @@ export class AuditLogText {
       return this.t(`access.roles.${value}`);
     }
     if (field === 'active') return this.t(value ? 'access.active' : 'access.inactive');
+    if (entity === 'visitor_badges' && field === 'isActive') {
+      return this.t(value ? 'visitors.badges.active' : 'visitors.badges.inactive');
+    }
     if (entity === 'role_policies' && PERMISSION_KEYS[field]) {
       return this.t(value ? 'auditLog.allowed' : 'auditLog.notAllowed');
     }
@@ -301,6 +315,7 @@ export class AuditLogText {
       case 'activity.updated':
       case 'volunteer.updated':
       case 'book_loan.updated':
+      case 'visitor_badge.updated':
         return this.plural(key, count, { fields: this.fieldList(log) });
       case 'activity.created':
         return this.t(key, {
@@ -327,6 +342,7 @@ export class AuditLogText {
       case 'timezone.updated':
         return this.t(key, transition('timezone'));
       case 'member.badge_verified':
+      case 'visitor_badge.verified':
         return this.t(key, { status: value('status', log.changes['status']) });
       case 'card_print': {
         const { before } = this.change(log, 'cardPrintedAt');
@@ -343,7 +359,8 @@ export class AuditLogText {
         });
       default:
         // user.password_changed, member.created, member.deleted, activity.deleted,
-        // volunteer.created, volunteer.deleted: no placeholder.
+        // volunteer.created, volunteer.deleted, visitor_badge.created, visitor_badge.deleted:
+        // no placeholder.
         return this.t(key);
     }
   }

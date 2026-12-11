@@ -3,7 +3,7 @@ import { TableSortComponent } from '@/app/components/table-sort/table-sort.compo
 import { SortDirection } from '@/app/utils/table-sort';
 import { ZardTableImports } from '@/shared/components/table/table.imports';
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, inject } from '@angular/core';
-import { Checkin } from '@/app/interfaces/checkin';
+import { Checkin, isVisitorCheckin } from '@/app/interfaces/checkin';
 import { environment } from '@/environments/environment';
 import dayjs from 'dayjs';
 import { RouterModule } from '@angular/router';
@@ -11,6 +11,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AsyncPipe } from '@angular/common';
 import { MemberPhotoPipe } from '@/app/pipes/member-photo.pipe';
 import { MemberNamePipe } from '@/app/pipes/member-name.pipe';
+import { VisitorIconComponent } from '@/app/components/visitor-icon/visitor-icon.component';
 
 @Component({
   selector: 'app-table-checkins',
@@ -24,6 +25,7 @@ import { MemberNamePipe } from '@/app/pipes/member-name.pipe';
     TranslateModule,
     AsyncPipe,
     MemberPhotoPipe,
+    VisitorIconComponent,
   ],
   templateUrl: './table-checkins.component.html',
   styleUrl: './table-checkins.component.css',
@@ -53,6 +55,11 @@ export class TableCheckinsComponent implements OnInit, OnDestroy {
     if (this.updateInterval) {
       clearInterval(this.updateInterval);
     }
+  }
+
+  /** A check-in of a visitor badge (#138): no photo, no profile link. */
+  isVisitor(checkin: Checkin): boolean {
+    return isVisitorCheckin(checkin);
   }
 
   getfileUrl(fileName: string | undefined) {

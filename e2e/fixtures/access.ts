@@ -38,6 +38,7 @@ export const FEATURE_LABELS: Record<string, { group: string; label: string }> = 
   'books.view': { group: 'Books', label: 'View' },
   'books.create': { group: 'Books', label: 'Create' },
   'books.update': { group: 'Books', label: 'Edit' },
+  'visitors.badges': { group: 'Visitor badges', label: 'Manage and print' },
   'settings.manage': { group: 'Settings and accounts', label: 'Manage access' },
 };
 

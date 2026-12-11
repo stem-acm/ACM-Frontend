@@ -26,6 +26,10 @@ export const AUDIT_LOG_TYPES = [
   'book_loan.returned',
   'checkin_schedule.updated',
   'timezone.updated',
+  'visitor_badge.created',
+  'visitor_badge.updated',
+  'visitor_badge.deleted',
+  'visitor_badge.verified',
 ] as const;
 export type AuditLogType = (typeof AUDIT_LOG_TYPES)[number];
 
@@ -38,6 +42,7 @@ export const AUDIT_LOG_ENTITIES = [
   'users',
   'role_policies',
   'app_settings',
+  'visitor_badges',
 ] as const;
 export type AuditLogEntity = (typeof AUDIT_LOG_ENTITIES)[number];
 

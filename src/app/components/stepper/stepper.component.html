@@ -129,7 +129,7 @@
       <div
         role="button"
         tabindex="0"
-        class="activity-tile hover:scale-[1.02] flex flex-col items-center cursor-pointer"
+        class="activity-tile relative hover:scale-[1.02] flex flex-col items-center cursor-pointer"
         [class.selected]="isActivitySelected(activity)"
         (click)="toggleActivity(activity)"
       >
@@ -137,9 +137,23 @@
           class="activity-tile-emoji relative w-full aspect-square flex justify-center items-center text-8xl pb-4 rounded-2xl bg-gray-200/90 hover:bg-[#173f87]"
         >
           {{ activity.emoji || '😊' }}
+          <!--
+            A visitor badge is accepted on this activity (#138): the picture of a visitor badge
+            on the top right corner of the square, a little over its edge.
+          -->
+          <app-visitor-badge-icon
+            *ngIf="activity.acceptsVisitors"
+            class="tile-visitor-badge"
+            role="img"
+            [attr.aria-label]="'visitors.welcome' | translate"
+            [attr.title]="'visitors.welcome' | translate"
+            data-testid="visitors-welcome"
+          />
+          <!-- The star goes to the left corner when the visitor badge has the right one. -->
           <app-star
             *ngIf="christmas && activity.id === starActivityId"
             class="tile-star"
+            [class.tile-star--left]="activity.acceptsVisitors"
             [size]="40"
             [glint]="true"
           />
@@ -292,14 +306,39 @@
 
   <!-- Step 4: Welcome Confirmation -->
   <div class="content welcome-step" *ngIf="currentStep === 4">
-    <h2 class="title welcome-title">{{ 'checkin.welcome' | translate }}</h2>
+    <span
+      *ngIf="welcomeVisitor"
+      class="inline-flex items-center justify-center w-18 h-18 mb-4 rounded-full bg-[#eaf0fa] text-[#173f87]"
+    >
+      <app-visitor-icon [size]="36" />
+    </span>
+    <h2 class="title welcome-title" [style.margin-bottom.px]="welcomeVisitor ? 16 : null">
+      {{ (welcomeVisitor ? 'visitors.kiosk.welcome' : 'checkin.welcome') | translate }}
+    </h2>
     @if (christmas) {
       <p class="christmas-greeting" data-testid="christmas-greeting">
         {{ 'christmas.greeting' | translate }}
       </p>
     }
 
-    <div class="welcome-content">
+    <!-- A visitor badge (#138): the label of the badge, the activity and the leaving time. -->
+    <div
+      *ngIf="welcomeVisitor"
+      class="flex flex-col items-center gap-3 text-center mb-12"
+      data-testid="visitor-welcome"
+    >
+      <p class="m-0 text-base font-semibold text-[#172a4a]">
+        {{ 'visitors.kiosk.badge' | translate: { label: welcomeVisitor.label } }}
+      </p>
+      <p class="m-0 text-[15px] text-[#4a5c7a]">
+        {{
+          'visitors.kiosk.activityLeaving'
+            | translate: { activity: welcomeVisitor.activity, time: welcomeVisitor.leaving }
+        }}
+      </p>
+    </div>
+
+    <div class="welcome-content" *ngIf="!welcomeVisitor">
       <div class="success-badge">
         <app-star-burst *ngIf="christmas" />
         <svg width="120" height="120" viewBox="0 0 120 120">
@@ -338,6 +377,7 @@
     [isVisible]="showErrorModal"
     [title]="errorTitle"
     [message]="errorMessage"
+    [confirmText]="errorConfirmText || 'OK'"
     (closeModal)="closeErrorModal()"
   ></app-modal-alert>
 </div>

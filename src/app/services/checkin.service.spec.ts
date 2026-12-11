@@ -45,6 +45,22 @@ describe('CheckinService', () => {
     expect(received?.data[100].id).toBe(101);
   });
 
+  it('sends the kind of check-in on every page (#138)', () => {
+    let received: HttpResult<Checkin[]> | undefined;
+    service.getEveryCheckin('visitor').subscribe(result => (received = result));
+    http.expectOne(`${environment.API_URL}/checkins?offset=0&limit=100&kind=visitor`).flush({
+      success: true,
+      data: rows(0, 100),
+      pagination: { offset: 0, limit: 100, total: 101, hasMore: true },
+    });
+    http.expectOne(`${environment.API_URL}/checkins?offset=100&limit=100&kind=visitor`).flush({
+      success: true,
+      data: rows(100, 1),
+      pagination: { offset: 100, limit: 100, total: 101, hasMore: false },
+    });
+    expect(received?.data.length).toBe(101);
+  });
+
   it('does not report partial history as successful when a later page fails', () => {
     let received: HttpResult<Checkin[]> | undefined;
     service.getEveryCheckin().subscribe(result => (received = result));

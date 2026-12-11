@@ -40,6 +40,11 @@
                   (isActive(item) ? 'activityStatus.active' : 'activityStatus.inactive') | translate
                 }}</span
               >
+              @if (item.acceptsVisitors) {
+                <span class="acm-activity-visitors" data-testid="activity-visitors-mark">
+                  <app-visitor-icon [size]="12" />{{ 'visitors.mark' | translate }}
+                </span>
+              }
             </div>
           </th>
           <td z-table-cell class="capitalize">

@@ -1,4 +1,4 @@
-import { TableSort, sortTableRows, memberName } from '@/app/utils/table-sort';
+import { TableSort, sortTableRows, checkinPersonName } from '@/app/utils/table-sort';
 import { TableEmptyComponent } from '@/app/components/table-empty/table-empty.component';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardInputComponent } from '@/shared/components/input';
@@ -12,8 +12,11 @@ import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { debounceTime, distinctUntilChanged, Subscription } from 'rxjs';
 import { Subject } from 'rxjs/internal/Subject';
+
+/** The kind of check-in shown by the history (#138). */
+export type CheckinKindFilter = 'all' | 'member' | 'visitor';
 
 @Component({
   selector: 'app-checkin-history',
@@ -48,8 +51,16 @@ export class CheckinHistoryComponent implements OnInit {
   public startDate = '';
   public endDate = '';
   public selectedActivityId: number | null = null;
+  /** All check-ins, only the members, or only the visitor badges (#138). */
+  public kind: CheckinKindFilter = 'all';
+  readonly kinds: { value: CheckinKindFilter; label: string }[] = [
+    { value: 'all', label: 'visitors.history.all' },
+    { value: 'member', label: 'visitors.history.members' },
+    { value: 'visitor', label: 'visitors.history.visitors' },
+  ];
   public activities: { id: number; name: string }[] = [];
   private searchSubject = new Subject<string>();
+  private checkinsRequest?: Subscription;
 
   public currentPage = 1;
   public pageSize = 10;
@@ -80,31 +91,43 @@ export class CheckinHistoryComponent implements OnInit {
   getCheckins() {
     this.isLoading = true;
     this.loadError = false;
-    this.checkinService.getEveryCheckin().subscribe({
-      next: (result: HttpResult<Checkin[]>) => {
-        if (result.success) {
-          this.allCheckins = result.data || [];
-          const activities = new Map<number, string>();
-          for (const checkin of this.allCheckins) {
-            if (checkin.Activity?.name) {
-              activities.set(checkin.activityId, checkin.Activity.name);
+    // The API filters by kind (#138). A new request replaces the one that is not finished.
+    const kind = this.kind;
+    this.checkinsRequest?.unsubscribe();
+    this.checkinsRequest = this.checkinService
+      .getEveryCheckin(kind === 'all' ? undefined : kind)
+      .subscribe({
+        next: (result: HttpResult<Checkin[]>) => {
+          if (result.success) {
+            this.allCheckins = result.data || [];
+            // The list of the activities comes from the complete history only.
+            if (kind !== 'all') {
+              this.currentPage = 1;
+              this.updateDisplayedCheckins();
+              this.isLoading = false;
+              return;
             }
+            const activities = new Map<number, string>();
+            for (const checkin of this.allCheckins) {
+              if (checkin.Activity?.name) {
+                activities.set(checkin.activityId, checkin.Activity.name);
+              }
+            }
+            this.activities = Array.from(activities, ([id, name]) => ({ id, name })).sort((a, b) =>
+              a.name.localeCompare(b.name),
+            );
+            this.currentPage = 1;
+            this.updateDisplayedCheckins();
+          } else {
+            this.loadError = true;
           }
-          this.activities = Array.from(activities, ([id, name]) => ({ id, name })).sort((a, b) =>
-            a.name.localeCompare(b.name),
-          );
-          this.currentPage = 1;
-          this.updateDisplayedCheckins();
-        } else {
+          this.isLoading = false;
+        },
+        error: () => {
+          this.isLoading = false;
           this.loadError = true;
-        }
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.loadError = true;
-      },
-    });
+        },
+      });
   }
 
   get hasActiveFilters(): boolean {
@@ -112,22 +135,36 @@ export class CheckinHistoryComponent implements OnInit {
       this.searchWord ||
       this.startDate ||
       this.endDate ||
-      this.selectedActivityId !== null
+      this.selectedActivityId !== null ||
+      this.kind !== 'all'
     );
   }
 
   clearFilters() {
+    const reload = this.kind !== 'all';
     this.selectedActivityId = null;
+    this.kind = 'all';
     this.searchWord = '';
     this.startDate = '';
     this.endDate = '';
     this.currentPage = 1;
     this.searchSubject.next('');
-    this.updateDisplayedCheckins();
+    if (reload) {
+      this.getCheckins();
+    } else {
+      this.updateDisplayedCheckins();
+    }
   }
 
   search(keyWord: string) {
     this.searchSubject.next(keyWord);
+  }
+
+  setKind(kind: CheckinKindFilter) {
+    if (this.kind === kind) return;
+    this.kind = kind;
+    this.currentPage = 1;
+    this.getCheckins();
   }
 
   onActivityChange() {
@@ -160,7 +197,7 @@ export class CheckinHistoryComponent implements OnInit {
     const filtered = sortTableRows(
       this.filterCheckins(this.searchWord, this.startDate, this.endDate),
       this.tableSort,
-      row => memberName(row.Member),
+      checkinPersonName,
     );
     this.totalCheckins = filtered.length;
 
@@ -202,7 +239,8 @@ export class CheckinHistoryComponent implements OnInit {
 
       const lower = name.toLowerCase();
       return (
-        checkin.registrationNumber.toString().toLowerCase().includes(lower) ||
+        checkin.registrationNumber?.toString().toLowerCase().includes(lower) ||
+        checkin.VisitorBadge?.label.toLowerCase().includes(lower) ||
         checkin.Member?.firstName?.toLowerCase().includes(lower) ||
         checkin.Member?.lastName?.toLowerCase().includes(lower) ||
         checkin.Activity?.name?.toLowerCase().includes(lower) ||

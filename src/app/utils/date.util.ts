@@ -60,6 +60,16 @@ export class DateUtil implements OnDestroy {
   }
 
   /**
+   * Formats a date and a time, with the month in the language of the user
+   * Example: "5 Dec 2026, 15:20", "5 déc. 2026, 15:20"
+   */
+  formatDateTime(date?: Date | string | null): string {
+    if (!date) return this.translateService.instant('table.noDate');
+    this.updateDayjsLocale();
+    return dayjs(date).format('D MMM YYYY, HH:mm');
+  }
+
+  /**
    * Formats a date in DD / MM / YYYY format
    * Example: "01 / 01 / 2024"
    */

@@ -50,7 +50,7 @@ const views = [
     name: 'accounts',
     url: '/setting',
     endpoint: '/api/settings/users',
-    columns: 5,
+    columns: 6,
     empty: 'No accounts yet.',
   },
   {

@@ -21,6 +21,16 @@ export interface UserAccess {
   email: string;
   role: Role;
   active: boolean;
+  /** The member linked to the account, or `null` (stem-acm/ACM-Backend#109). */
+  member: LinkedMember | null;
+}
+
+/** The linked member of an account in GET /api/settings/users. */
+export interface LinkedMember {
+  registrationNumber: number;
+  firstName: string;
+  lastName: string | null;
+  photoUrl: string | null;
 }
 
 export interface RolePolicy {
@@ -437,8 +447,11 @@ export class ApiHelper {
     return { id: created.id, username, email, password, role };
   }
 
-  /** PUT /api/settings/users/:id. Never call it on the seeded admin. */
-  async updateUser(id: number, changes: { role: Role; active: boolean }) {
+  /**
+   * PUT /api/settings/users/:id. `memberId` sets the linked member, `null` removes the link,
+   * absent leaves it. Never call it on the seeded admin.
+   */
+  async updateUser(id: number, changes: { role: Role; active: boolean; memberId?: number | null }) {
     return this.put(`settings/users/${id}`, changes);
   }
 

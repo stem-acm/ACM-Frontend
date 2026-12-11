@@ -179,6 +179,7 @@
                 </th>
                 <th z-table-head>Email</th>
                 <th z-table-head>{{ 'forms.role' | translate }}</th>
+                <th z-table-head>{{ 'access.memberLink.column' | translate }}</th>
                 <th z-table-head>{{ 'access.status' | translate }}</th>
                 <th z-table-head>{{ 'access.action' | translate }}</th>
               </tr>
@@ -196,6 +197,101 @@
                         <option [value]="role">{{ 'access.roles.' + role | translate }}</option>
                       }
                     </select>
+                  </td>
+                  <td z-table-cell>
+                    @switch (linkState(account)) {
+                      @case ('none') {
+                        <button type="button" class="member-link-add" (click)="openPicker(account)">
+                          <ng-icon name="lucideLink" size="14" aria-hidden="true" />
+                          {{ 'access.memberLink.link' | translate }}
+                        </button>
+                      }
+                      @case ('removed') {
+                        <div class="member-link member-link--pending">
+                          <span class="member-link-text">
+                            <s class="member-link-old"
+                              >{{
+                                'access.memberLink.number'
+                                  | translate: { number: account.member!.registrationNumber }
+                              }}
+                              {{ account.member | memberName }}</s
+                            >
+                            <span class="member-link-tag">{{
+                              'access.memberLink.removedNotSaved' | translate
+                            }}</span>
+                          </span>
+                          <button
+                            type="button"
+                            class="member-link-icon"
+                            [attr.aria-label]="'access.memberLink.undo' | translate"
+                            [title]="'access.memberLink.undo' | translate"
+                            (click)="undoLink(account)"
+                          >
+                            <ng-icon name="lucideUndo2" size="16" aria-hidden="true" />
+                          </button>
+                        </div>
+                      }
+                      @default {
+                        @if (shownMember(account); as member) {
+                          <div
+                            class="member-link"
+                            [class.member-link--pending]="linkState(account) === 'changed'"
+                          >
+                            <img
+                              class="member-link-photo"
+                              [src]="photoSrc(member) | memberPhoto | async"
+                              (error)="onPhotoError($event)"
+                              alt=""
+                            />
+                            <span class="member-link-text">
+                              <span class="member-link-name">
+                                <strong>{{ member | memberName }}</strong>
+                                @if (linkState(account) === 'changed') {
+                                  <span class="member-link-tag">{{
+                                    'access.memberLink.notSaved' | translate
+                                  }}</span>
+                                }
+                              </span>
+                              <span class="member-link-number">
+                                @if (linkState(account) === 'changed' && account.member) {
+                                  {{
+                                    'access.memberLink.numberWas'
+                                      | translate
+                                        : {
+                                            number: member.registrationNumber,
+                                            previous: account.member.registrationNumber,
+                                          }
+                                  }}
+                                } @else {
+                                  {{
+                                    'access.memberLink.number'
+                                      | translate: { number: member.registrationNumber }
+                                  }}
+                                }
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              class="member-link-icon"
+                              [attr.aria-label]="'access.memberLink.change' | translate"
+                              [title]="'access.memberLink.change' | translate"
+                              (click)="openPicker(account)"
+                            >
+                              <ng-icon name="lucidePencil" size="16" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              class="member-link-icon member-link-icon--danger"
+                              [attr.aria-label]="'access.memberLink.remove' | translate"
+                              [title]="'access.memberLink.remove' | translate"
+                              (click)="removeLink(account)"
+                            >
+                              <ng-icon name="lucideUnlink" size="16" aria-hidden="true" />
+                            </button>
+                          </div>
+                        }
+                      }
+                    }
                   </td>
                   <td z-table-cell>
                     <label class="access-switch"
@@ -223,6 +319,62 @@
               }
             </tbody>
           </table>
+        </div>
+      }
+      @if (pickerAccount; as target) {
+        <div class="acm-entry-modal">
+          <div
+            class="acm-entry-modal__panel member-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="member-picker-title"
+          >
+            <h2 id="member-picker-title" class="member-picker-title">
+              {{ 'access.memberLink.pickerTitle' | translate: { username: target.username } }}
+            </h2>
+            <input
+              z-input
+              #pickerInput
+              type="search"
+              name="member-picker-search"
+              autocomplete="off"
+              [value]="pickerSearch"
+              (input)="searchPicker($any($event.target).value)"
+              [placeholder]="'books.searchMemberPlaceholder' | translate"
+              [attr.aria-label]="'books.searchMemberPlaceholder' | translate"
+            />
+            @if (pickerLoadError) {
+              <p class="member-picker-state" role="alert">
+                {{ 'books.membersLoadError' | translate }}
+              </p>
+            } @else if (pickerResults.length > 0) {
+              <ul class="member-picker-results">
+                @for (member of pickerResults; track member.registrationNumber) {
+                  <li>
+                    @if (linkedElsewhere(member); as username) {
+                      <button type="button" class="member-picker-option" disabled>
+                        <span>{{ member | memberName }}</span>
+                        <small>{{ 'access.memberLink.linkedTo' | translate: { username } }}</small>
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="member-picker-option"
+                        (click)="selectMember(member)"
+                      >
+                        <span>{{ member | memberName }}</span>
+                        <small>#{{ member.registrationNumber }}</small>
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else if (pickerSearched) {
+              <p class="member-picker-state" role="status">
+                {{ 'books.noMembersFound' | translate }}
+              </p>
+            }
+          </div>
         </div>
       }
       <form class="access-create" (ngSubmit)="createAccount(accountForm)" #accountForm="ngForm">

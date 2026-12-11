@@ -80,21 +80,12 @@
   transform-origin: top right;
 }
 
-.christmas-tree,
-.christmas-santa {
+.christmas-tree {
   position: absolute;
   bottom: 12px;
   width: auto;
-}
-
-.christmas-tree {
   left: 10px;
   height: min(clamp(64px, 14vw, 155px), 17dvh);
-}
-
-.christmas-santa {
-  right: 5px;
-  height: min(clamp(86px, 21vw, 205px), 23dvh);
 }
 
 .garland {

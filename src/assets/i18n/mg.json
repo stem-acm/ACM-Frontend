@@ -66,6 +66,19 @@
     "createError": "Tsy vita ny famoronana kaonty. Hamarino ny mombamomba ary andramo indray.",
     "addAccount": "Ampio kaonty",
     "createAccount": "Mamorona kaonty",
+    "memberLink": {
+      "column": "Mpikambana",
+      "link": "Hampifandray mpikambana",
+      "number": "Mpikambana #{{number}}",
+      "numberWas": "Mpikambana #{{number}} · teo aloha #{{previous}}",
+      "change": "Hanova mpikambana",
+      "remove": "Hanala ny fifandraisana",
+      "notSaved": "Tsy voatahiry",
+      "removedNotSaved": "Nesorina ny fifandraisana · tsy voatahiry",
+      "undo": "Avereno",
+      "pickerTitle": "Hampifandray mpikambana amin'i {{username}}",
+      "linkedTo": "Mifandray amin'i {{username}}"
+    },
     "roles": {
       "admin": "Admin",
       "intern": "Mpiofana",

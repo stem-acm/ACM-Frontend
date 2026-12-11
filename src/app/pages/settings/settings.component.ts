@@ -2,7 +2,17 @@ import { TableEmptyComponent } from '@/app/components/table-empty/table-empty.co
 import { TableLoadingComponent } from '@/app/components/table-loading/table-loading.component';
 import { TableSortComponent } from '@/app/components/table-sort/table-sort.component';
 import { TableSort, sortTableRows } from '@/app/utils/table-sort';
-import { Component, HostListener, inject, OnInit, viewChildren } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  OnInit,
+  ViewChild,
+  viewChildren,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -23,12 +33,27 @@ import { CheckinScheduleComponent } from './checkin-schedule/checkin-schedule.co
 import { GeneralSettingsComponent } from './general-settings/general-settings.component';
 import { CanDeactivateFn } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideLink, lucidePencil, lucideUndo2, lucideUnlink } from '@ng-icons/lucide';
+import { catchError, map, of, Subject, switchMap, timer } from 'rxjs';
+import { Member } from '@/app/interfaces/member';
+import { MemberService } from '@/app/services/member.service';
+import { MemberNamePipe } from '@/app/pipes/member-name.pipe';
+import { MemberPhotoPipe } from '@/app/pipes/member-photo.pipe';
 
 type Role = 'admin' | 'intern' | 'volunteer' | 'checkin';
 interface Policy {
   role: Role;
   active: boolean;
   permissions: Record<string, boolean>;
+}
+/** The member linked to an account, as `member` in the rows of GET /api/settings/users. */
+interface LinkedMember {
+  registrationNumber: number;
+  firstName: string;
+  lastName: string | null;
+  /** URL path of the photo (`/uploads/<file>`), or `null` without a photo. */
+  photoUrl: string | null;
 }
 interface Account {
   createdAt?: string;
@@ -37,7 +62,11 @@ interface Account {
   email: string;
   role: Role;
   active: boolean;
+  /** The linked member; `null` or absent: the account has no link. */
+  member?: LinkedMember | null;
 }
+/** What the Member cell of an account shows. */
+type MemberLinkState = 'none' | 'linked' | 'changed' | 'removed';
 
 @Component({
   selector: 'app-settings',
@@ -57,7 +86,11 @@ interface Account {
     AuditLogComponent,
     CheckinScheduleComponent,
     GeneralSettingsComponent,
+    NgIcon,
+    MemberNamePipe,
+    MemberPhotoPipe,
   ],
+  viewProviders: [provideIcons({ lucideLink, lucidePencil, lucideUndo2, lucideUnlink })],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.css',
 })
@@ -65,6 +98,8 @@ export class SettingsComponent implements OnInit {
   private http = inject(HttpClient);
   private translate = inject(TranslateService);
   auth = inject(AuthService);
+  private memberService = inject(MemberService);
+  private destroyRef = inject(DestroyRef);
   private readonly passwordFields = viewChildren(PasswordVisibilityDirective);
   private url = `${environment.API_URL}/settings`;
   private savedPolicies = new Map<Role, string>();
@@ -94,6 +129,7 @@ export class SettingsComponent implements OnInit {
     'forms.username',
     'forms.email',
     'forms.role',
+    'access.memberLink.column',
     'access.status',
     'access.action',
   ];
@@ -102,6 +138,26 @@ export class SettingsComponent implements OnInit {
   accountError = '';
   saving = false;
   creating = false;
+  /**
+   * Link changes that are not saved, by account id: the new member, or `null` when the link
+   * is removed. They are kept apart from `accounts`, so a reload of the list does not lose them.
+   */
+  private pendingLinks = new Map<number, LinkedMember | null>();
+  /** The account whose member picker is open. */
+  pickerAccount: Account | null = null;
+  pickerSearch = '';
+  pickerResults: Member[] = [];
+  pickerLoadError = false;
+  /** True when the last search is answered: an empty list then means "no member found". */
+  pickerSearched = false;
+  private readonly pickerSearch$ = new Subject<string>();
+  /** The search field takes the focus when the picker opens. */
+  @ViewChild('pickerInput', { read: ElementRef }) set pickerInput(
+    input: ElementRef<HTMLInputElement> | undefined,
+  ) {
+    input?.nativeElement.focus();
+  }
+  readonly defaultPhoto = `${environment.FILE_URL}/user.png`;
   newAccount: { username: string; email: string; password: string; role: Role } = {
     username: '',
     email: '',
@@ -231,6 +287,119 @@ export class SettingsComponent implements OnInit {
 
   ngOnInit(): void {
     this.reload();
+    this.pickerSearch$
+      .pipe(
+        switchMap(value => {
+          this.pickerResults = [];
+          this.pickerLoadError = false;
+          this.pickerSearched = false;
+          const search = value.trim();
+          if (!search) return of(null);
+          return timer(300).pipe(
+            switchMap(() => this.memberService.getMembersPage({ offset: 0, limit: 20, search })),
+            map(result => (result.success ? result.data : [])),
+            catchError(() => {
+              this.pickerLoadError = true;
+              return of(null);
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(members => {
+        if (!members) return;
+        this.pickerResults = members;
+        this.pickerSearched = true;
+      });
+  }
+
+  /** The state of the Member cell: the saved link, or the change that is not saved. */
+  linkState(account: Account): MemberLinkState {
+    if (!this.pendingLinks.has(account.id)) return account.member ? 'linked' : 'none';
+    return this.pendingLinks.get(account.id) ? 'changed' : 'removed';
+  }
+
+  /** The member that the cell shows: the new one while a change is not saved. */
+  shownMember(account: Account): LinkedMember | null {
+    return this.pendingLinks.get(account.id) ?? account.member ?? null;
+  }
+
+  /** The photo of a linked member as a file URL; `null` gives the default avatar. */
+  photoSrc(member: LinkedMember): string | null {
+    if (!member.photoUrl) return null;
+    return `${environment.FILE_URL}/${member.photoUrl.replace(/^\/uploads\//, '')}`;
+  }
+
+  onPhotoError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    img.onerror = null;
+    img.src = this.defaultPhoto;
+  }
+
+  openPicker(account: Account): void {
+    this.pickerAccount = account;
+    this.pickerSearch = '';
+    this.pickerSearch$.next('');
+  }
+
+  closePicker(): void {
+    this.pickerAccount = null;
+    this.pickerSearch$.next('');
+  }
+
+  @HostListener('document:keydown.escape')
+  closePickerOnEscape(): void {
+    if (this.pickerAccount) this.closePicker();
+  }
+
+  /** A press outside the panel of the picker closes it with no change. */
+  @HostListener('document:mousedown', ['$event'])
+  closePickerOnOutsidePress(event: Event): void {
+    if (this.pickerAccount && !(event.target as Element | null)?.closest('.member-picker')) {
+      this.closePicker();
+    }
+  }
+
+  searchPicker(value: string): void {
+    this.pickerSearch = value;
+    this.pickerSearch$.next(value);
+  }
+
+  /** The username of another account that this member is linked to, from the users list. */
+  linkedElsewhere(member: Member): string | null {
+    const other = this.accounts.find(
+      account =>
+        account.id !== this.pickerAccount?.id &&
+        account.member?.registrationNumber === member.registrationNumber,
+    );
+    return other ? other.username : null;
+  }
+
+  selectMember(member: Member): void {
+    const account = this.pickerAccount;
+    if (!account || member.registrationNumber == null || this.linkedElsewhere(member)) return;
+    if (account.member?.registrationNumber === member.registrationNumber) {
+      // The saved member again: nothing to save.
+      this.pendingLinks.delete(account.id);
+    } else {
+      this.pendingLinks.set(account.id, {
+        registrationNumber: member.registrationNumber,
+        firstName: member.firstName,
+        lastName: member.lastName,
+        photoUrl: member.profileImage ? `/uploads/${member.profileImage}` : null,
+      });
+    }
+    this.closePicker();
+  }
+
+  removeLink(account: Account): void {
+    if (account.member) this.pendingLinks.set(account.id, null);
+    else this.pendingLinks.delete(account.id);
+  }
+
+  /** Restores the saved link. */
+  undoLink(account: Account): void {
+    this.pendingLinks.delete(account.id);
   }
 
   reload(): void {
@@ -299,10 +468,12 @@ export class SettingsComponent implements OnInit {
       .put<HttpResult<Account>>(`${this.url}/users/${account.id}`, {
         role: account.role,
         active: account.active,
+        memberId: this.shownMemberId(account),
       })
       .subscribe({
         next: result => {
           Object.assign(account, result.data);
+          this.pendingLinks.delete(account.id);
           this.message = 'access.saved';
           this.error = '';
         },
@@ -311,6 +482,12 @@ export class SettingsComponent implements OnInit {
           this.loadAccounts();
         },
       });
+  }
+
+  /** `memberId` of the save: the pending change, else the saved link. `null`: no link. */
+  private shownMemberId(account: Account): number | null {
+    if (this.linkState(account) === 'removed') return null;
+    return this.shownMember(account)?.registrationNumber ?? null;
   }
 
   createAccount(form: NgForm): void {

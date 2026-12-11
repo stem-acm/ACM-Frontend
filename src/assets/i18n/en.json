@@ -66,6 +66,19 @@
     "createError": "Could not create the account. Check the details and try again.",
     "addAccount": "Add account",
     "createAccount": "Create account",
+    "memberLink": {
+      "column": "Member",
+      "link": "Link a member",
+      "number": "Member #{{number}}",
+      "numberWas": "Member #{{number}} · was #{{previous}}",
+      "change": "Change member",
+      "remove": "Remove link",
+      "notSaved": "Not saved",
+      "removedNotSaved": "Link removed · not saved",
+      "undo": "Undo",
+      "pickerTitle": "Link a member to {{username}}",
+      "linkedTo": "Linked to {{username}}"
+    },
     "roles": {
       "admin": "Admin",
       "intern": "Intern",

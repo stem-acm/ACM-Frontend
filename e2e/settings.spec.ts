@@ -2,6 +2,7 @@ import { Page } from '@playwright/test';
 import { FEATURE_LABELS, ROLE_LABELS, expectNavbarFollows, navbar } from './fixtures/access';
 import {
   ApiHelper,
+  Member,
   Role,
   RolePolicy,
   TestAccount,
@@ -71,6 +72,21 @@ function accountRow(page: Page, username: string) {
   return page
     .getByRole('row')
     .filter({ has: page.getByRole('cell', { name: username, exact: true }) });
+}
+
+/** The Member cell of an account: the fourth one, between Role and Status. */
+function memberCell(page: Page, username: string) {
+  return accountRow(page, username).getByRole('cell').nth(3);
+}
+
+/** The member picker of an account. */
+function memberPicker(page: Page, username: string) {
+  return page.getByRole('dialog', { name: `Link a member to ${username}` });
+}
+
+/** The name of a test member as the Member cell and the picker show it. */
+function fullName(member: Member): string {
+  return `${member.firstName} ${member.lastName}`;
 }
 
 /** The "Add account" form has no accessible name: located by its heading. */
@@ -634,6 +650,182 @@ test.describe('F11 Settings', () => {
       ).toBeVisible();
     } finally {
       await api.saveTimezone(original);
+    }
+  });
+
+  test('F11.15 an admin links an account to a member found by name, and the link is saved with Save', async ({
+    page,
+    api,
+  }) => {
+    const user = await api.createUser('volunteer');
+    const member = await api.createMember();
+    try {
+      await openAccess(page);
+      await expect(page.getByRole('columnheader')).toHaveText([
+        'Username',
+        'Email',
+        'Role',
+        'Member',
+        'Status',
+        'Action',
+      ]);
+      const cell = memberCell(page, user.username);
+      const picker = memberPicker(page, user.username);
+
+      // Escape closes the picker with no change.
+      await cell.getByRole('button', { name: 'Link a member' }).click();
+      await expect(picker).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(picker).toHaveCount(0);
+      await expect(cell.getByRole('button', { name: 'Link a member' })).toBeVisible();
+
+      await cell.getByRole('button', { name: 'Link a member' }).click();
+      await picker.getByRole('searchbox').fill(member.lastName!);
+      const option = picker.getByRole('button', { name: fullName(member) });
+      await expect(option).toContainText(`#${member.registrationNumber}`);
+      await option.click();
+      await expect(picker).toHaveCount(0);
+
+      // Not saved yet: the cell says so and the API has no link.
+      await expect(cell).toContainText(fullName(member));
+      await expect(cell).toContainText('Not saved');
+      await expect(
+        cell.getByText(`Member #${member.registrationNumber}`, { exact: true }),
+      ).toBeVisible();
+      expect((await api.getUserByName(user.username))?.member).toBeNull();
+
+      await accountRow(page, user.username).getByRole('button', { name: 'Save' }).click();
+      await expect(accessUpdated(page)).toBeVisible();
+      await expect(cell).not.toContainText('Not saved');
+      await expect(cell).toContainText(fullName(member));
+      await expect(cell.getByRole('button', { name: 'Change member' })).toBeVisible();
+      await expect(cell.getByRole('button', { name: 'Remove link' })).toBeVisible();
+      await expect
+        .poll(async () => (await api.getUserByName(user.username))?.member?.registrationNumber)
+        .toBe(member.registrationNumber);
+
+      // The link is still there after a reload.
+      await openAccess(page);
+      await expect(memberCell(page, user.username)).toContainText(fullName(member));
+    } finally {
+      await deactivate(api, [user]);
+      await api.deleteMemberIfExists(member.registrationNumber);
+    }
+  });
+
+  test('F11.16 an admin changes the member of an account; a member linked to another account cannot be selected', async ({
+    page,
+    api,
+  }) => {
+    const user = await api.createUser('volunteer');
+    const other = await api.createUser('intern');
+    const first = await api.createMember();
+    const taken = await api.createMember();
+    const next = await api.createMember();
+    try {
+      await api.updateUser(user.id, {
+        role: user.role,
+        active: true,
+        memberId: first.registrationNumber,
+      });
+      await api.updateUser(other.id, {
+        role: other.role,
+        active: true,
+        memberId: taken.registrationNumber,
+      });
+
+      await openAccess(page);
+      const cell = memberCell(page, user.username);
+      await expect(cell).toContainText(fullName(first));
+      await expect(
+        cell.getByText(`Member #${first.registrationNumber}`, { exact: true }),
+      ).toBeVisible();
+
+      await cell.getByRole('button', { name: 'Change member' }).click();
+      const picker = memberPicker(page, user.username);
+      await expect(picker).toBeVisible();
+
+      // The member of the other account: greyed out, with the username of that account.
+      await picker.getByRole('searchbox').fill(taken.lastName!);
+      const linked = picker.getByRole('button', { name: fullName(taken) });
+      await expect(linked).toBeDisabled();
+      await expect(linked).toContainText(`Linked to ${other.username}`);
+      await expect(linked).not.toContainText(`#${taken.registrationNumber}`);
+
+      // The search also takes a registration number.
+      await picker.getByRole('searchbox').fill(String(next.registrationNumber));
+      await picker.getByRole('button', { name: fullName(next) }).click();
+      await expect(picker).toHaveCount(0);
+      await expect(cell).toContainText(fullName(next));
+      await expect(cell).toContainText('Not saved');
+      await expect(cell).toContainText(
+        `Member #${next.registrationNumber} · was #${first.registrationNumber}`,
+      );
+      expect((await api.getUserByName(user.username))?.member?.registrationNumber).toBe(
+        first.registrationNumber,
+      );
+
+      await accountRow(page, user.username).getByRole('button', { name: 'Save' }).click();
+      await expect(accessUpdated(page)).toBeVisible();
+      await expect(cell).not.toContainText('Not saved');
+      await expect(
+        cell.getByText(`Member #${next.registrationNumber}`, { exact: true }),
+      ).toBeVisible();
+      await expect
+        .poll(async () => (await api.getUserByName(user.username))?.member?.registrationNumber)
+        .toBe(next.registrationNumber);
+      expect((await api.getUserByName(other.username))?.member?.registrationNumber).toBe(
+        taken.registrationNumber,
+      );
+    } finally {
+      await deactivate(api, [user, other]);
+      for (const member of [first, taken, next]) {
+        await api.deleteMemberIfExists(member.registrationNumber);
+      }
+    }
+  });
+
+  test('F11.17 an admin removes the link of an account: Undo restores it, Save removes it', async ({
+    page,
+    api,
+  }) => {
+    const user = await api.createUser('volunteer');
+    const member = await api.createMember();
+    try {
+      await api.updateUser(user.id, {
+        role: user.role,
+        active: true,
+        memberId: member.registrationNumber,
+      });
+
+      await openAccess(page);
+      const cell = memberCell(page, user.username);
+      await cell.getByRole('button', { name: 'Remove link' }).click();
+      await expect(cell).toContainText(`Member #${member.registrationNumber} ${fullName(member)}`);
+      await expect(cell).toContainText('Link removed · not saved');
+      await expect(cell.getByRole('button')).toHaveCount(1);
+
+      // Undo: the saved link is back and nothing was sent.
+      await cell.getByRole('button', { name: 'Undo' }).click();
+      await expect(cell).not.toContainText('not saved');
+      await expect(cell.getByRole('button', { name: 'Remove link' })).toBeVisible();
+      expect((await api.getUserByName(user.username))?.member?.registrationNumber).toBe(
+        member.registrationNumber,
+      );
+
+      await cell.getByRole('button', { name: 'Remove link' }).click();
+      await accountRow(page, user.username).getByRole('button', { name: 'Save' }).click();
+      await expect(accessUpdated(page)).toBeVisible();
+      await expect(cell.getByRole('button', { name: 'Link a member' })).toBeVisible();
+      await expect(cell).not.toContainText(fullName(member));
+      await expect.poll(async () => (await api.getUserByName(user.username))?.member).toBeNull();
+      // The member is not deleted with the link.
+      expect((await api.getMember(member.registrationNumber)).registrationNumber).toBe(
+        member.registrationNumber,
+      );
+    } finally {
+      await deactivate(api, [user]);
+      await api.deleteMemberIfExists(member.registrationNumber);
     }
   });
 });

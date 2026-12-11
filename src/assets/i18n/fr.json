@@ -66,6 +66,19 @@
     "createError": "Impossible de créer le compte. Vérifiez les informations et réessayez.",
     "addAccount": "Ajouter un compte",
     "createAccount": "Créer le compte",
+    "memberLink": {
+      "column": "Membre",
+      "link": "Lier un membre",
+      "number": "Membre n° {{number}}",
+      "numberWas": "Membre n° {{number}} · avant : n° {{previous}}",
+      "change": "Changer de membre",
+      "remove": "Retirer le lien",
+      "notSaved": "Non enregistré",
+      "removedNotSaved": "Lien retiré · non enregistré",
+      "undo": "Annuler",
+      "pickerTitle": "Lier un membre à {{username}}",
+      "linkedTo": "Lié à {{username}}"
+    },
     "roles": {
       "admin": "Admin",
       "intern": "Stagiaire",

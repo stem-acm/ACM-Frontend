@@ -177,7 +177,8 @@
         "profile_updated": "Profil modifié",
         "password_changed": "Mot de passe modifié",
         "role_changed": "Rôle modifié",
-        "activation_changed": "Statut modifié"
+        "activation_changed": "Statut modifié",
+        "member_link_changed": "Membre lié modifié"
       },
       "role_policy": {
         "created": "Premier enregistrement d'un rôle",
@@ -230,7 +231,8 @@
         "profile_updated": "Modifié : {{fields}}",
         "password_changed": "Mot de passe modifié",
         "role_changed": "Rôle : {{before}} vers {{after}}",
-        "activation_changed": "Statut : {{before}} vers {{after}}"
+        "activation_changed": "Statut : {{before}} vers {{after}}",
+        "member_link_changed": "Membre lié : {{before}} vers {{after}}"
       },
       "role_policy": {
         "created": {

@@ -177,7 +177,8 @@
         "profile_updated": "Profile updated",
         "password_changed": "Password changed",
         "role_changed": "Role changed",
-        "activation_changed": "Status changed"
+        "activation_changed": "Status changed",
+        "member_link_changed": "Linked member changed"
       },
       "role_policy": {
         "created": "First save of a role",
@@ -230,7 +231,8 @@
         "profile_updated": "Changed: {{fields}}",
         "password_changed": "Password changed",
         "role_changed": "Role: {{before}} to {{after}}",
-        "activation_changed": "Status: {{before}} to {{after}}"
+        "activation_changed": "Status: {{before}} to {{after}}",
+        "member_link_changed": "Linked member: {{before}} to {{after}}"
       },
       "role_policy": {
         "created": {

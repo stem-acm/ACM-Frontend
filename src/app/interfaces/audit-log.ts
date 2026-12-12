@@ -4,6 +4,7 @@ export const AUDIT_LOG_TYPES = [
   'user.password_changed',
   'user.role_changed',
   'user.activation_changed',
+  'user.member_link_changed',
   'role_policy.created',
   'role_policy.permissions_changed',
   'role_policy.activation_changed',

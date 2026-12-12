@@ -37,7 +37,7 @@ function row(
 
 const change = (before: unknown, after: unknown) => ({ before, after });
 
-/** One log row for each of the 27 log types, with its expected English sentence. */
+/** One log row for each of the 31 log types, with its expected English sentence. */
 function cases(): [AuditLog, string][] {
   const checkIn = dayjs(CHECK_IN).format('DD / MM / YYYY, HH:mm');
   return [
@@ -179,6 +179,33 @@ function cases(): [AuditLog, string][] {
       ),
       'Time zone: Indian/Antananarivo to UTC',
     ],
+    [
+      row('visitor_badge.created', 'visitor_badges', {
+        id: 7,
+        label: 'Visitor 07',
+        isActive: true,
+      }),
+      'New visitor badge',
+    ],
+    [
+      row('visitor_badge.updated', 'visitor_badges', {
+        label: change('Visitor 07', 'School group A'),
+        isActive: change(true, false),
+      }),
+      '2 fields changed: Label, Status',
+    ],
+    [
+      row('visitor_badge.deleted', 'visitor_badges', { id: 7, label: 'Visitor 07' }),
+      'Visitor badge removed',
+    ],
+    [
+      row('visitor_badge.verified', 'visitor_badges', {
+        status: 'NOT_CHECKED_IN',
+        slot: 'morning',
+        checkinId: null,
+      }),
+      'Visitor badge checked: NOT_CHECKED_IN',
+    ],
   ];
 }
 
@@ -199,7 +226,7 @@ describe('AuditLogText', () => {
     text = TestBed.inject(AuditLogText);
   });
 
-  it('covers the 27 log types', () => {
+  it('covers the 31 log types', () => {
     expect(cases().map(([log]) => log.type)).toEqual([...AUDIT_LOG_TYPES]);
   });
 
@@ -220,6 +247,16 @@ describe('AuditLogText', () => {
         expect(translate.instant(`auditLog.types.${log.type}`)).not.toContain('auditLog.');
       }
     }
+  });
+
+  it('names the visitor badge fields, statuses and permission (#138)', () => {
+    expect(text.fieldLabel('visitor_badges', 'label')).toBe('Label');
+    expect(text.formatValue('visitor_badges', 'isActive', false)).toBe('Inactive');
+    expect(text.fieldLabel('activities', 'acceptsVisitors')).toBe('Accepts visitors');
+    expect(text.fieldLabel('role_policies', 'visitors.badges')).toBe(
+      'Visitor badges - Manage and print',
+    );
+    expect(text.entityName('visitor_badges')).toBe('Visitor badge');
   });
 
   it('uses the plural form for French counts', () => {

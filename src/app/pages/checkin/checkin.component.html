@@ -1,3 +1,31 @@
+@if (christmas) {
+  <div class="christmas-frame" aria-hidden="true">
+    @for (edge of garlandEdges; track edge) {
+      <div
+        class="illustrated-garland"
+        [attr.data-edge]="edge"
+        style="background-image: url('guirlande.png')"
+      ></div>
+      <div class="garland" [attr.data-edge]="edge">
+        @for (bulb of bulbs; track bulb) {
+          <i class="garland-bulb" [style.animation-delay.s]="-(bulb % 8) * 0.45"></i>
+        }
+      </div>
+    }
+    <img class="christmas-tree" src="sapin.png" alt="" />
+    @for (flake of snowflakes; track $index) {
+      <i
+        class="snowflake"
+        [style.left]="flake.left"
+        [style.width.px]="flake.size"
+        [style.animation-duration.s]="flake.duration"
+        [style.animation-delay.s]="flake.delay"
+        [style.--drift]="flake.drift + 'px'"
+      ></i>
+    }
+  </div>
+}
+
 @switch (state) {
   @case ('loading') {
     <section class="closed-screen" role="status">

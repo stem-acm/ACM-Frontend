@@ -1,12 +1,23 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
-import { ACTIVITIES_PER_PAGE, StepperComponent } from './stepper.component';
+import {
+  ACTIVITIES_PER_PAGE,
+  ACTIVITY_REFUSES_VISITORS_MESSAGE,
+  checkinPayload,
+  INACTIVE_ACTIVITY_MESSAGE,
+  INACTIVE_VISITOR_BADGE_MESSAGE,
+  parseQRData,
+  StepperComponent,
+  UNKNOWN_VISITOR_BADGE_MESSAGE,
+} from './stepper.component';
 import { unitTestProviders } from '@/testing/unit-test-providers';
 import { Activity } from '@/app/interfaces/activity';
 import { CheckinService } from '@/app/services/checkin.service';
+import { ToastService } from '@/app/services/toast.service';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ActivityService } from '@/app/services/activity.service';
-import { SseService } from '@/app/services/sse.service';
-import { NEVER, of, Subject } from 'rxjs';
+import { ActivityEvent, SseService } from '@/app/services/sse.service';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 
 describe('Stepper', () => {
   let component: StepperComponent;
@@ -150,7 +161,7 @@ describe('Stepper', () => {
     });
 
     it('asks the server for the list again when a new activity arrives', () => {
-      const events = new Subject<Activity>();
+      const events = new Subject<ActivityEvent>();
       spyOn(TestBed.inject(SseService), 'connectToActivities').and.returnValue(events);
       const spy = serve(10);
       component.subscribeToRealTimeActivities();
@@ -158,12 +169,126 @@ describe('Stepper', () => {
       fixture.detectChanges();
       spy.calls.reset();
 
-      events.next(activity(1));
+      events.next({ type: 'new-activity', activity: activity(1) });
       expect(spy).not.toHaveBeenCalled();
 
-      events.next(activity(99));
+      events.next({ type: 'new-activity', activity: activity(99) });
       expect(spy.calls.allArgs()).toEqual([[0, 10]]);
       expect(component.loading).toBeFalse();
+    });
+
+    describe('activation and deactivation (#204)', () => {
+      let events: Subject<ActivityEvent>;
+      const updated = (id: number, isActive: boolean) =>
+        events.next({ type: 'activity-updated', activity: { ...activity(id), isActive } });
+
+      beforeEach(() => {
+        events = new Subject<ActivityEvent>();
+        spyOn(TestBed.inject(SseService), 'connectToActivities').and.returnValue(events);
+        component.subscribeToRealTimeActivities();
+      });
+
+      it('takes a deactivated activity off the screen at once, then asks the server', () => {
+        const getToday = spyOn(TestBed.inject(ActivityService), 'getTodayActivities');
+        getToday.and.returnValue(
+          of({ success: true, message: '', data: [activity(1), activity(2), activity(3)] }),
+        );
+        component.getActivities();
+        fixture.detectChanges();
+        // The server has not answered yet when the tile leaves the screen.
+        getToday.and.returnValue(NEVER);
+        getToday.calls.reset();
+
+        updated(2, false);
+        fixture.detectChanges();
+
+        expect(tiles(element())).toEqual(['A1', 'A3']);
+        expect(component.total).toBe(2);
+        expect(getToday.calls.allArgs()).toEqual([[0, 10]]);
+        expect(component.loading).toBeFalse();
+      });
+
+      it('ignores the deactivation of an activity that it does not list', () => {
+        const spy = serve(3);
+        component.getActivities();
+        fixture.detectChanges();
+        spy.calls.reset();
+
+        updated(42, false);
+        expect(spy).not.toHaveBeenCalled();
+        expect(tiles(element())).toEqual(['A1', 'A2', 'A3']);
+      });
+
+      it('asks the server again when an activity is activated or changed', () => {
+        const spy = serve(3);
+        component.getActivities();
+        fixture.detectChanges();
+        spy.calls.reset();
+
+        updated(42, true);
+        expect(spy.calls.allArgs()).toEqual([[0, 10]]);
+        updated(1, true);
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect(component.loading).toBeFalse();
+      });
+
+      it('sends a member who chose the deactivated activity back to the list', () => {
+        serve(3);
+        component.getActivities();
+        component.selectedActivities = [activity(2)];
+        component.currentStep = 2;
+
+        updated(2, false);
+
+        expect(component.currentStep).toBe(1);
+        expect(component.selectedActivities).toEqual([]);
+        expect(component.showErrorModal).toBeTrue();
+        expect(component.errorTitle).toBe('activityStatus.inactiveCheckinTitle');
+        expect(component.errorMessage).toBe('activityStatus.inactiveCheckinMessage');
+      });
+
+      it('stays on the list when the chosen activity is deactivated before the next step', fakeAsync(() => {
+        serve(3);
+        component.getActivities();
+        component.toggleActivity(activity(2));
+        updated(2, false);
+        tick(500);
+        expect(component.currentStep).toBe(1);
+        expect(component.selectedActivities).toEqual([]);
+      }));
+
+      it('shows that the activity is inactive when the check-in gets a 409', () => {
+        const spy = serve(3);
+        component.getActivities();
+        fixture.detectChanges();
+        spy.calls.reset();
+        const toast = spyOn(TestBed.inject(ToastService), 'showToast');
+        spyOn(TestBed.inject(CheckinService), 'createCheckin').and.returnValue(
+          throwError(() => ({ status: 409, error: { message: INACTIVE_ACTIVITY_MESSAGE } })),
+        );
+        component.selectedActivities = [activity(2)];
+        component.currentStep = 3;
+
+        component.badgeScanned(JSON.stringify({ registrationNumber: 12, signature: 'sig' }));
+        fixture.detectChanges();
+
+        expect(component.showErrorModal).toBeTrue();
+        expect(component.errorTitle).toBe('activityStatus.inactiveCheckinTitle');
+        expect(component.errorMessage).toBe('activityStatus.inactiveCheckinMessage');
+        expect(toast).not.toHaveBeenCalled();
+        expect(component.currentStep).toBe(1);
+        expect(component.isSubmittingCheckin).toBeFalse();
+        // The list comes from the server again, without the inactive activity.
+        expect(spy).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('requests only the active activities of today', () => {
+      const http = TestBed.inject(HttpTestingController);
+      component.getActivities();
+      const requests = http.match(r => r.url.includes('/activities?today=true'));
+      expect(requests.length).toBeGreaterThan(0);
+      for (const request of requests) expect(request.request.url).toContain('isActive=true');
     });
 
     it('starts on the first page again after a check-in', () => {
@@ -468,6 +593,205 @@ describe('Stepper', () => {
       fixture.componentRef.setInput('daySlots', [day[0], { start: '10:15', end: '11:30' }]);
       fixture.detectChanges();
       expect(component.selectedTime).toEqual({ hour: 11, minute: 30 });
+    });
+  });
+
+  describe('visitor badges (#138)', () => {
+    const openLab = { id: 4, name: 'Open lab', acceptsVisitors: true } as Activity;
+    const visitorQR = JSON.stringify({ visitorBadgeId: 3, signature: 'f00d' });
+    const element = () => fixture.nativeElement as HTMLElement;
+
+    it('reads a member badge, a visitor badge and an old member card', () => {
+      expect(parseQRData(JSON.stringify({ registrationNumber: 12, signature: 'sig' }))).toEqual({
+        kind: 'member',
+        registrationNumber: 12,
+        signature: 'sig',
+      });
+      expect(parseQRData(visitorQR)).toEqual({
+        kind: 'visitor',
+        visitorBadgeId: 3,
+        signature: 'f00d',
+      });
+      expect(parseQRData('https://acm.mg/profil?reg=45')).toEqual({
+        kind: 'member',
+        registrationNumber: 45,
+        signature: '',
+      });
+    });
+
+    it('refuses a QR code that is not a badge', () => {
+      expect(parseQRData(JSON.stringify({ visitorBadgeId: 3 }))).toBeNull();
+      expect(parseQRData(JSON.stringify({ visitorBadgeId: '3', signature: 'f00d' }))).toBeNull();
+      expect(parseQRData(JSON.stringify({ signature: 'f00d' }))).toBeNull();
+      expect(parseQRData('hello')).toBeNull();
+    });
+
+    it('sends the body that follows the kind of the badge', () => {
+      const checkIn = new Date('2026-12-11T06:00:00Z');
+      const checkOut = new Date('2026-12-11T08:30:00Z');
+      expect(
+        checkinPayload(
+          { kind: 'visitor', visitorBadgeId: 3, signature: 'f00d' },
+          4,
+          checkOut,
+          checkIn,
+        ),
+      ).toEqual({
+        activityId: 4,
+        checkInTime: checkIn,
+        checkOutTime: checkOut,
+        signature: 'f00d',
+        visitorBadgeId: 3,
+      });
+      expect(
+        checkinPayload(
+          { kind: 'member', registrationNumber: 12, signature: 's' },
+          4,
+          checkOut,
+          checkIn,
+        ),
+      ).toEqual({
+        activityId: 4,
+        checkInTime: checkIn,
+        checkOutTime: checkOut,
+        signature: 's',
+        registrationNumber: 12,
+      });
+    });
+
+    it('posts the visitor badge, then shows its label, the activity and the leaving time', () => {
+      const create = spyOn(TestBed.inject(CheckinService), 'createCheckin').and.returnValue(
+        of({
+          success: true,
+          message: '',
+          data: {
+            id: 9,
+            activityId: 4,
+            visitorBadgeId: 3,
+            checkInTime: new Date(),
+            Member: null,
+            VisitorBadge: { id: 3, label: 'Visitor 03' },
+          },
+        }),
+      );
+      component.loading = false;
+      component.selectedActivities = [openLab];
+      component.currentStep = 3;
+      component.selectedTime = { hour: 23, minute: 55 };
+
+      component.badgeScanned(visitorQR);
+      fixture.detectChanges();
+
+      const body = create.calls.mostRecent().args[0] as unknown as Record<string, unknown>;
+      expect(body['visitorBadgeId']).toBe(3);
+      expect(body['signature']).toBe('f00d');
+      expect('registrationNumber' in body).toBeFalse();
+      expect(component.currentStep).toBe(4);
+      expect(component.welcomeVisitor).toEqual({
+        label: 'Visitor 03',
+        activity: 'Open lab',
+        leaving: '23:55',
+      });
+      expect(element().querySelector('[data-testid="visitor-welcome"]')).not.toBeNull();
+      expect(element().querySelector('.welcome-title')?.textContent).toContain(
+        'visitors.kiosk.welcome',
+      );
+      expect(element().querySelector('.go-section')).toBeNull();
+    });
+
+    it('keeps the welcome of a member for a member badge', () => {
+      spyOn(TestBed.inject(CheckinService), 'createCheckin').and.returnValue(
+        of({
+          success: true,
+          message: '',
+          data: { id: 9, activityId: 4, registrationNumber: 12, checkInTime: new Date() },
+        }),
+      );
+      component.loading = false;
+      component.selectedActivities = [openLab];
+      component.currentStep = 3;
+      component.badgeScanned(JSON.stringify({ registrationNumber: 12, signature: 'sig' }));
+      fixture.detectChanges();
+
+      expect(component.welcomeVisitor).toBeNull();
+      expect(element().querySelector('[data-testid="visitor-welcome"]')).toBeNull();
+      expect(element().querySelector('.welcome-title')?.textContent).toContain('checkin.welcome');
+    });
+
+    it('sends the visitor back to the activities when the activity refuses visitors', () => {
+      spyOn(TestBed.inject(CheckinService), 'createCheckin').and.returnValue(
+        throwError(() => ({ status: 409, error: { message: ACTIVITY_REFUSES_VISITORS_MESSAGE } })),
+      );
+      const toast = spyOn(TestBed.inject(ToastService), 'showToast');
+      component.selectedActivities = [{ id: 5, name: 'Chess club' } as Activity];
+      component.currentStep = 3;
+
+      component.badgeScanned(visitorQR);
+      fixture.detectChanges();
+
+      expect(component.showErrorModal).toBeTrue();
+      expect(component.errorTitle).toBe('visitors.kiosk.refusedTitle');
+      expect(component.errorMessage).toBe('visitors.kiosk.refusedMessage');
+      expect(component.errorConfirmText).toBe('visitors.kiosk.backToActivities');
+      expect(toast).not.toHaveBeenCalled();
+      expect(component.currentStep).toBe(1);
+      expect(component.selectedActivities).toEqual([]);
+
+      component.closeErrorModal();
+      expect(component.errorConfirmText).toBe('');
+    });
+
+    it('says that an inactive visitor badge is inactive', () => {
+      spyOn(TestBed.inject(CheckinService), 'createCheckin').and.returnValue(
+        throwError(() => ({ status: 409, error: { message: INACTIVE_VISITOR_BADGE_MESSAGE } })),
+      );
+      component.selectedActivities = [openLab];
+
+      component.badgeScanned(visitorQR);
+
+      expect(component.showErrorModal).toBeTrue();
+      expect(component.errorTitle).toBe('visitors.kiosk.inactiveTitle');
+      expect(component.errorMessage).toBe('visitors.kiosk.inactiveMessage');
+      expect(component.currentStep).toBe(1);
+    });
+
+    it('treats a deleted visitor badge as an invalid QR code', () => {
+      spyOn(TestBed.inject(CheckinService), 'createCheckin').and.returnValue(
+        throwError(() => ({ status: 404, error: { message: UNKNOWN_VISITOR_BADGE_MESSAGE } })),
+      );
+      component.selectedActivities = [openLab];
+
+      component.badgeScanned(visitorQR);
+
+      expect(component.showErrorModal).toBeTrue();
+      expect(component.errorTitle).toBe('Invalid QR Code');
+    });
+
+    it('marks the activities that accept visitors, without a pill', () => {
+      spyOn(TestBed.inject(ActivityService), 'getTodayActivities').and.returnValue(
+        of({
+          success: true,
+          message: '',
+          data: [openLab, { id: 5, name: 'Chess club', acceptsVisitors: false } as Activity],
+          pagination: { offset: 0, limit: 10, total: 2, hasMore: false },
+        }),
+      );
+      component.getActivities();
+      component.loading = false;
+      fixture.detectChanges();
+
+      const marks = element().querySelectorAll('[data-testid="visitors-welcome"]');
+      expect(marks.length).toBe(1);
+      // The picture of a visitor badge, named for the screen readers.
+      expect(marks[0].tagName.toLowerCase()).toBe('app-visitor-badge-icon');
+      expect(marks[0].querySelector('svg')).not.toBeNull();
+      expect(marks[0].getAttribute('role')).toBe('img');
+      expect(marks[0].getAttribute('aria-label')).toBe('visitors.welcome');
+      expect(marks[0].closest('.activity-tile')?.textContent).toContain('Open lab');
+      // On the top right corner of the square of the activity.
+      expect(marks[0].parentElement?.classList).toContain('activity-tile-emoji');
+      expect(marks[0].classList).toContain('tile-visitor-badge');
+      expect(element().querySelector('[data-testid="visitors-kiosk-note"]')).toBeNull();
     });
   });
 });

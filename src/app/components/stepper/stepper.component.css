@@ -269,6 +269,18 @@
   justify-content: center;
 }
 
+/* The visitor badge on the top right corner of the square, a little over its edge (#138). */
+.tile-visitor-badge {
+  position: absolute;
+  top: -14px;
+  right: -12px;
+  z-index: 2;
+  width: 28%;
+  max-width: 62px;
+  min-width: 38px;
+  filter: drop-shadow(0 2px 3px rgb(15 20 36 / 0.25));
+}
+
 .activity-tile-name-text {
   width: 100%;
   overflow-wrap: anywhere;
@@ -695,6 +707,11 @@
   top: -14px;
   right: -14px;
   z-index: 2;
+}
+
+.tile-star--left {
+  right: auto;
+  left: -14px;
 }
 
 /* The minutes circle wears a Santa beanie: room above it, so the hat clears the title. */

@@ -10,6 +10,7 @@ type Language = 'en' | 'fr' | 'mg';
 interface Translations {
   nav: Record<string, string>;
   pages: Record<string, string>;
+  activityFilters: Record<string, string>;
 }
 
 /** The app's translation files (src/assets/i18n), read as the source of the labels. */
@@ -167,5 +168,28 @@ test.describe('F14 Language', () => {
       page.getByRole('heading', { name: I18N.mg.pages['listOfMembers'], exact: true }),
     ).toBeVisible();
     await expectNavbarIn(page, 'mg', 'en');
+  });
+
+  test('F14.4 the activity filters are translated into Malagasy', async ({ page }) => {
+    await openHomeInEnglish(page);
+    await switchLanguage(page, 'en', 'mg');
+    await expectNavbarIn(page, 'mg', 'en');
+    await navbar(page).getByRole('button', { name: I18N.mg.nav['activity'], exact: true }).click();
+    const filters = I18N.mg.activityFilters;
+    for (const [label, all] of [
+      [filters['status'], filters['allStatuses']],
+      [filters['type'], filters['allTypes']],
+      [filters['day'], filters['allDays']],
+      [filters['period'], filters['allPeriods']],
+    ]) {
+      const select = page.getByLabel(label, { exact: true });
+      await expect(select, label).toBeVisible();
+      await expect(select.locator('option:checked')).toHaveText(all);
+    }
+    await expect(page.getByLabel(filters['type'], { exact: true }).getByRole('option')).toHaveText([
+      filters['allTypes'],
+      filters['periodic'],
+      filters['oneOff'],
+    ]);
   });
 });

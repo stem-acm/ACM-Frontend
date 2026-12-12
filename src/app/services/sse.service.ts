@@ -10,6 +10,16 @@ interface SSEMessage {
   data?: Checkin | Activity;
 }
 
+/**
+ * A message of the `activities` stream: `new-activity` when an active activity is created,
+ * `activity-updated` on every change of an activity, its activation and deactivation
+ * included (#204).
+ */
+export interface ActivityEvent {
+  type: 'new-activity' | 'activity-updated';
+  activity: Activity;
+}
+
 /** A stream of the API: each one keeps its own connection. */
 type Stream = 'checkins' | 'activities' | 'schedule';
 
@@ -19,7 +29,7 @@ type Stream = 'checkins' | 'activities' | 'schedule';
 export class SseService {
   private eventSources = new Map<Stream, EventSource>();
   private checkinSubject = new Subject<Checkin>();
-  private activitySubject = new Subject<Activity>();
+  private activitySubject = new Subject<ActivityEvent>();
   private scheduleSubject = new Subject<void>();
   private ngZone = inject(NgZone);
   private auth = inject(AuthService);
@@ -37,12 +47,16 @@ export class SseService {
   }
 
   /**
-   * Connect to the SSE endpoint for real-time activity updates
+   * Connect to the SSE endpoint for real-time activity updates: new activities and changed
+   * ones.
    */
-  connectToActivities(): Observable<Activity> {
+  connectToActivities(): Observable<ActivityEvent> {
     this.connect('activities', message => {
-      if (message.type === 'new-activity' && message.data) {
-        this.activitySubject.next(message.data as Activity);
+      if (
+        (message.type === 'new-activity' || message.type === 'activity-updated') &&
+        message.data
+      ) {
+        this.activitySubject.next({ type: message.type, activity: message.data as Activity });
       }
     });
     return this.activitySubject.asObservable();

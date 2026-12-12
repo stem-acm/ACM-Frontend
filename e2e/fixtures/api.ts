@@ -21,6 +21,16 @@ export interface UserAccess {
   email: string;
   role: Role;
   active: boolean;
+  /** The member linked to the account, or `null` (stem-acm/ACM-Backend#109). */
+  member: LinkedMember | null;
+}
+
+/** The linked member of an account in GET /api/settings/users. */
+export interface LinkedMember {
+  registrationNumber: number;
+  firstName: string;
+  lastName: string | null;
+  photoUrl: string | null;
 }
 
 export interface RolePolicy {
@@ -94,6 +104,10 @@ export interface ActivityInput {
   endTime: string;
   startDate: string | null;
   endDate: string | null;
+  /** Active by default in the API (stem-acm/ACM-Backend#92). */
+  isActive?: boolean;
+  /** A visitor badge can check in on it (stem-acm/ACM-Backend#56). Off by default. */
+  acceptsVisitors?: boolean;
 }
 
 export interface Activity extends Partial<Omit<ActivityInput, 'name'>> {
@@ -119,11 +133,26 @@ export type CheckinSchedule = Record<
 export interface Checkin {
   id: number;
   registrationNumber: number;
+  visitorBadgeId?: number | null;
   activityId: number;
   checkInTime: string;
   checkOutTime: string | null;
   Member?: Member | null;
+  VisitorBadge?: { id: number; label: string } | null;
   Activity?: Activity | null;
+}
+
+/** A visitor badge (stem-acm/ACM-Backend#56): a numbered badge that names no person. */
+export interface VisitorBadge {
+  id: number;
+  label: string;
+  isActive: boolean;
+}
+
+/** Content of a visitor badge QR code. */
+export interface VisitorQrPayload {
+  visitorBadgeId: number;
+  signature: string;
 }
 
 /** A unique, alphanumeric suffix for test data names. */
@@ -345,6 +374,11 @@ export class ApiHelper {
     });
   }
 
+  /** Activates or deactivates an activity through PUT /api/activities/:id (#204). */
+  async setActivityActive(id: number, isActive: boolean): Promise<Activity> {
+    return this.put<Activity>(`activities/${id}`, { isActive });
+  }
+
   /** Deletes a test activity (its check-ins go with it). Never a seeded one. */
   async deleteActivity(id: number): Promise<void> {
     await this.delete(`activities/${id}`);
@@ -365,6 +399,32 @@ export class ApiHelper {
   async getMemberCheckins(registrationNumber: number): Promise<Checkin[]> {
     const { data } = await this.getPage<Checkin>(
       `checkins?limit=100&memberId=${registrationNumber}`,
+    );
+    return data;
+  }
+
+  /** Creates a visitor badge with a unique label (POST /api/visitor-badges). */
+  async createVisitorBadge(label = `E2e visitor ${uniqueSuffix()}`): Promise<VisitorBadge> {
+    return this.post<VisitorBadge>('visitor-badges', { label });
+  }
+
+  /** GET /api/visitor-badges/:id/qr-code: the JSON a printed visitor badge holds. */
+  async fetchVisitorQrPayload(id: number): Promise<VisitorQrPayload> {
+    return this.get<VisitorQrPayload>(`visitor-badges/${id}/qr-code`);
+  }
+
+  /** Deletes a test visitor badge if it still exists. It must have no check-in left. */
+  async deleteVisitorBadgeIfExists(id: number): Promise<void> {
+    const status = await this.deleteStatus(`visitor-badges/${id}`);
+    if (status !== 200 && status !== 404) {
+      throw new Error(`DELETE visitor-badges/${id} answered ${status}`);
+    }
+  }
+
+  /** Visitor check-ins of an activity (GET /api/checkins?kind=visitor&activityId=…). */
+  async getVisitorCheckins(activityId: number): Promise<Checkin[]> {
+    const { data } = await this.getPage<Checkin>(
+      `checkins?limit=100&kind=visitor&activityId=${activityId}`,
     );
     return data;
   }
@@ -430,8 +490,11 @@ export class ApiHelper {
     return { id: created.id, username, email, password, role };
   }
 
-  /** PUT /api/settings/users/:id. Never call it on the seeded admin. */
-  async updateUser(id: number, changes: { role: Role; active: boolean }) {
+  /**
+   * PUT /api/settings/users/:id. `memberId` sets the linked member, `null` removes the link,
+   * absent leaves it. Never call it on the seeded admin.
+   */
+  async updateUser(id: number, changes: { role: Role; active: boolean; memberId?: number | null }) {
     return this.put(`settings/users/${id}`, changes);
   }
 

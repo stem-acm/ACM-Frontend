@@ -22,10 +22,10 @@ import { ActivityService } from '@/app/services/activity.service';
 import { Activity } from '@/app/interfaces/activity';
 import { ToastService } from '@/app/services/toast.service';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { Checkin } from '@/app/interfaces/checkin';
-import { SseService } from '@/app/services/sse.service';
+import { Checkin, CheckinRequest } from '@/app/interfaces/checkin';
+import { ActivityEvent, SseService } from '@/app/services/sse.service';
 import { Subscription } from 'rxjs';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ScheduleSlot } from '@/app/interfaces/checkin-schedule';
 import { halfDayEnd, zoneHourMinute, zoneTimeOfDay } from '@/app/utils/checkin-schedule.util';
 import { isChristmasSeason, isChristmasTime } from '@/app/utils/christmas.util';
@@ -33,6 +33,65 @@ import { PetalsComponent } from '../christmas/petals.component';
 import { StarComponent } from '../christmas/star.component';
 import { StarBurstComponent } from '../christmas/star-burst.component';
 import { SantaBeanieComponent } from '../christmas/santa-beanie.component';
+import { VisitorBadgeIconComponent } from '../visitor-badge-icon/visitor-badge-icon.component';
+import { VisitorIconComponent } from '../visitor-icon/visitor-icon.component';
+
+/** The message of the API when a check-in names an inactive activity (#204). */
+export const INACTIVE_ACTIVITY_MESSAGE = 'This activity is inactive';
+/** The message of the API when a visitor badge is scanned on an activity without visitors. */
+export const ACTIVITY_REFUSES_VISITORS_MESSAGE = 'This activity does not accept visitors';
+/** The message of the API when a deactivated visitor badge is scanned (#138). */
+export const INACTIVE_VISITOR_BADGE_MESSAGE = 'This visitor badge is inactive';
+/** The message of the API when a visitor badge was deleted (#138). */
+export const UNKNOWN_VISITOR_BADGE_MESSAGE = 'Visitor badge not found';
+
+/** The content of a scanned QR code: a member badge or a visitor badge (#138). */
+export type ScannedBadge =
+  | { kind: 'member'; registrationNumber: number; signature: string }
+  | { kind: 'visitor'; visitorBadgeId: number; signature: string };
+
+/**
+ * Reads a scanned QR code. A member badge holds `{ registrationNumber, signature }` (or, on
+ * an old card, a URL with `reg=`); a visitor badge holds `{ visitorBadgeId, signature }`.
+ * Anything else gives `null`.
+ */
+export function parseQRData(badgeId: string): ScannedBadge | null {
+  try {
+    const data = JSON.parse(badgeId);
+    if (typeof data?.signature !== 'string' || data.signature.length === 0) return null;
+    if (typeof data.visitorBadgeId === 'number') {
+      return { kind: 'visitor', visitorBadgeId: data.visitorBadgeId, signature: data.signature };
+    }
+    if (typeof data.registrationNumber === 'number') {
+      return {
+        kind: 'member',
+        registrationNumber: data.registrationNumber,
+        signature: data.signature,
+      };
+    }
+  } catch {
+    // Not JSON format - fallback to old URL format for backwards compatibility
+    const parsedRegistrationNumber = parseInt(badgeId.split('reg=')[1], 10);
+    if (!Number.isNaN(parsedRegistrationNumber)) {
+      console.warn('Scanning legacy QR code without signature');
+      return { kind: 'member', registrationNumber: parsedRegistrationNumber, signature: '' };
+    }
+  }
+  return null;
+}
+
+/** The body of the check-in of a scanned badge: it follows the kind of the badge (#138). */
+export function checkinPayload(
+  badge: ScannedBadge,
+  activityId: number,
+  checkOutTime: Date,
+  checkInTime = new Date(Date.now()),
+): CheckinRequest {
+  const common = { activityId, checkInTime, checkOutTime, signature: badge.signature };
+  return badge.kind === 'visitor'
+    ? { ...common, visitorBadgeId: badge.visitorBadgeId }
+    : { ...common, registrationNumber: badge.registrationNumber };
+}
 
 /**
  * A page of the carousel of step 1 holds this number of activities (#207). The page
@@ -60,6 +119,8 @@ interface ActivityToDisplay {
     StarComponent,
     StarBurstComponent,
     SantaBeanieComponent,
+    VisitorBadgeIconComponent,
+    VisitorIconComponent,
   ],
   templateUrl: './stepper.component.html',
   styleUrls: ['./stepper.component.css'],
@@ -115,11 +176,20 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
   showErrorModal = false;
   errorTitle = '';
   errorMessage = '';
+  /** The text of the button of the error modal; empty gives the default "OK". */
+  errorConfirmText = '';
+
+  /**
+   * Step 4 of a visitor badge (#138): the label of the badge, the activity and the leaving
+   * time. `null` for a member badge.
+   */
+  welcomeVisitor: { label: string; activity: string; leaving: string } | null = null;
 
   checkinService = inject(CheckinService);
   activityService = inject(ActivityService);
   private toastService = inject(ToastService);
   private sseService = inject(SseService);
+  private translate = inject(TranslateService);
 
   private activitySubscription?: Subscription;
 
@@ -280,17 +350,56 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
 
   subscribeToRealTimeActivities() {
     this.activitySubscription = this.sseService.connectToActivities().subscribe({
-      next: (newActivity: Activity) => {
-        console.log('[Stepper] Real-time activity received:', newActivity);
+      next: ({ type, activity }: ActivityEvent) => {
+        console.log(`[Stepper] Real-time ${type} received:`, activity);
 
+        if (type === 'activity-updated') {
+          this.onActivityUpdated(activity);
+          return;
+        }
         // The server filters and sorts the activities: ask it for the list again.
-        if (this.activities.some(a => a.id === newActivity.id)) return;
+        if (this.activities.some(a => a.id === activity.id)) return;
         this.getActivities(true);
       },
       error: error => {
         console.error('[Stepper] Error receiving real-time activity:', error);
       },
     });
+  }
+
+  /**
+   * An activity changed in the admin (#204). A deactivated one leaves the screen at once; an
+   * active one can be new for today, or have a new name or emoji. The server filters and
+   * sorts the list, so the page asks it for the list again in both cases.
+   */
+  onActivityUpdated(activity: Activity) {
+    if (activity.isActive === false) {
+      const listed = this.activities.some(a => a.id === activity.id);
+      const chosen = this.isActivitySelected(activity);
+      if (!listed && !chosen) return;
+      this.removeActivity(activity.id);
+      // A member who chose it before the scan starts again on the list of activities.
+      if (chosen && !this.isSubmittingCheckin && this.currentStep > 1 && this.currentStep < 4) {
+        this.showInactiveActivityError();
+        this.reset();
+      }
+    }
+    this.getActivities(true);
+  }
+
+  /** Takes an activity off the screen and off the selection, before the server answers. */
+  private removeActivity(id: number | undefined) {
+    if (id == null) return;
+    const listed = this.activities.some(a => a.id === id);
+    this.pages = this.pages.map(page => page && page.filter(a => a.id !== id));
+    if (listed) this.total = Math.max(0, this.total - 1);
+    this.selectedActivities = this.selectedActivities.filter(a => a.id !== id);
+  }
+
+  private showInactiveActivityError() {
+    this.errorTitle = this.translate.instant('activityStatus.inactiveCheckinTitle');
+    this.errorMessage = this.translate.instant('activityStatus.inactiveCheckinMessage');
+    this.showErrorModal = true;
   }
 
   /**
@@ -378,7 +487,8 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
       this.selectedActivities = [];
       this.selectedActivities.push(activity);
       setTimeout(() => {
-        this.nextStep();
+        // The activity can be deactivated during the delay (#204).
+        if (this.currentStep === 1 && this.isActivitySelected(activity)) this.nextStep();
       }, 500);
     }
   }
@@ -422,6 +532,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     this.showMinutePicker = false;
     this.showHourPicker = false;
     this.scannedBadgeId = null;
+    this.welcomeVisitor = null;
     this.isSubmittingCheckin = false;
     this.hourSelected = false;
     this.minuteSelected = false;
@@ -457,27 +568,6 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     this.showMinutePicker = false;
     if (this.showHourPicker) this.refreshLeavingTime();
   }
-  private parseQRData(badgeId: string): { registrationNumber: number; signature: string } | null {
-    try {
-      const data = JSON.parse(badgeId);
-      if (
-        typeof data.registrationNumber === 'number' &&
-        typeof data.signature === 'string' &&
-        data.signature.length > 0
-      ) {
-        return { registrationNumber: data.registrationNumber, signature: data.signature };
-      }
-    } catch {
-      // Not JSON format - fallback to old URL format for backwards compatibility
-      const parsedRegistrationNumber = parseInt(badgeId.split('reg=')[1], 10);
-      if (!Number.isNaN(parsedRegistrationNumber)) {
-        console.warn('Scanning legacy QR code without signature');
-        return { registrationNumber: parsedRegistrationNumber, signature: '' };
-      }
-    }
-    return null;
-  }
-
   badgeScanned(badgeId: string) {
     if (this.isSubmittingCheckin || this.scannedBadgeId) {
       return;
@@ -489,7 +579,7 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
-    const parsed = this.parseQRData(badgeId);
+    const parsed = parseQRData(badgeId);
     if (parsed === null) {
       this.errorTitle = 'Invalid QR Code';
       this.errorMessage = 'The scanned QR code is not a valid member badge.';
@@ -505,18 +595,20 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     this.refreshLeavingTime();
     const date = this.leavingTime();
 
-    const payload = {
-      activityId: selectedActivity.id,
-      checkInTime: new Date(Date.now()),
-      checkOutTime: date,
-      registrationNumber: parsed.registrationNumber,
-      signature: parsed.signature,
-    };
+    const payload = checkinPayload(parsed, selectedActivity.id, date);
 
     this.checkinService.createCheckin(payload).subscribe(
       (result: HttpResult<Checkin>) => {
         this.isSubmittingCheckin = false;
         if (result.success) {
+          this.welcomeVisitor =
+            parsed.kind === 'visitor'
+              ? {
+                  label: result.data?.VisitorBadge?.label ?? '',
+                  activity: selectedActivity.name,
+                  leaving: this.formatLeavingTime(),
+                }
+              : null;
           this.nextStep();
           setTimeout(() => {
             this.reset();
@@ -534,14 +626,33 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
         // usually put the payload in `error.error`
         const errorMsg = error.error?.message || error.message || 'Check-in failed';
 
-        if (
+        if (error.status === 409 && errorMsg === INACTIVE_ACTIVITY_MESSAGE) {
+          // The activity was deactivated after the list was loaded (#204).
+          this.showInactiveActivityError();
+          this.reset();
+          this.removeActivity(selectedActivity.id);
+          this.getActivities(true);
+          return;
+        } else if (
           errorMsg === 'Already scanned for this half day' ||
           errorMsg.includes('Already scanned')
         ) {
           this.errorTitle = 'Scan Limit Reached';
           this.errorMessage = 'You have already scanned for this half day.';
           this.showErrorModal = true;
-        } else if (errorMsg === 'Invalid QR code signature') {
+        } else if (error.status === 409 && errorMsg === ACTIVITY_REFUSES_VISITORS_MESSAGE) {
+          // A visitor badge on an activity without visitors: back to the activities (#138).
+          this.showError(
+            'visitors.kiosk.refusedTitle',
+            'visitors.kiosk.refusedMessage',
+            'visitors.kiosk.backToActivities',
+          );
+        } else if (error.status === 409 && errorMsg === INACTIVE_VISITOR_BADGE_MESSAGE) {
+          this.showError('visitors.kiosk.inactiveTitle', 'visitors.kiosk.inactiveMessage');
+        } else if (
+          errorMsg === 'Invalid QR code signature' ||
+          errorMsg === UNKNOWN_VISITOR_BADGE_MESSAGE
+        ) {
           this.errorTitle = 'Invalid QR Code';
           this.errorMessage = 'The scanned QR code is not a valid member badge.';
           this.showErrorModal = true;
@@ -573,5 +684,20 @@ export class StepperComponent implements OnInit, OnChanges, OnDestroy {
     this.showErrorModal = false;
     this.errorTitle = '';
     this.errorMessage = '';
+    this.errorConfirmText = '';
+  }
+
+  /** Opens the error modal with translated texts. */
+  private showError(title: string, message: string, confirm = '') {
+    this.errorTitle = this.translate.instant(title);
+    this.errorMessage = this.translate.instant(message);
+    this.errorConfirmText = confirm ? this.translate.instant(confirm) : '';
+    this.showErrorModal = true;
+  }
+
+  /** The chosen leaving time, as `HH:mm`. */
+  formatLeavingTime(): string {
+    const pad = (value: number) => value.toString().padStart(2, '0');
+    return `${pad(this.selectedTime.hour)}:${pad(this.selectedTime.minute)}`;
   }
 }

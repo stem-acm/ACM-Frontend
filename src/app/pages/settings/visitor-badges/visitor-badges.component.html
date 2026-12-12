@@ -1,0 +1,285 @@
+@if (notice) {
+  <div class="vb-notice" role="status">{{ notice }}</div>
+}
+@if (error) {
+  <div class="vb-error" role="alert">{{ error }}</div>
+}
+
+<section z-card class="vb-card">
+  <div class="vb-head">
+    <div>
+      <h2>{{ 'visitors.badges.title' | translate }}</h2>
+      <p>{{ 'visitors.badges.description' | translate }}</p>
+    </div>
+    <div class="vb-head-actions">
+      <button
+        z-button
+        zType="outline"
+        type="button"
+        class="acm-btn acm-btn--outline vb-btn"
+        [disabled]="selected.size === 0"
+        [zDisabled]="selected.size === 0"
+        (click)="printSelection()"
+        data-testid="print-selection"
+      >
+        {{ 'visitors.badges.printSelection' | translate: { count: selected.size } }}
+      </button>
+      <button
+        z-button
+        type="button"
+        class="acm-btn acm-btn--primary vb-btn"
+        (click)="openAdd()"
+        data-testid="add-badge"
+      >
+        {{ 'visitors.badges.add' | translate }}
+      </button>
+    </div>
+  </div>
+
+  @if (loading) {
+    <app-table-loading [data]="{ columns: columns, textLoading: 'ux.loading' }" />
+  } @else if (loadError) {
+    <div class="acm-list-state" role="alert">
+      <p>{{ 'ux.loadError' | translate }}</p>
+      <button class="acm-btn acm-btn--outline" type="button" (click)="load()">
+        {{ 'ux.retry' | translate }}
+      </button>
+    </div>
+  } @else if (badges.length === 0) {
+    <app-table-empty message="visitors.badges.empty" />
+  } @else {
+    <div class="vb-table-wrap">
+      <table z-table class="vb-table">
+        <thead z-table-header>
+          <tr z-table-row>
+            <th z-table-head scope="col" class="vb-col-select">
+              <input
+                type="checkbox"
+                class="vb-check"
+                [checked]="allSelected"
+                (change)="toggleAll()"
+                [attr.aria-label]="'visitors.badges.selectAll' | translate"
+              />
+            </th>
+            <th z-table-head scope="col">{{ 'visitors.badges.columns.number' | translate }}</th>
+            <th z-table-head scope="col">{{ 'visitors.badges.columns.label' | translate }}</th>
+            <th z-table-head scope="col">{{ 'visitors.badges.columns.status' | translate }}</th>
+            <th z-table-head scope="col">{{ 'visitors.badges.columns.lastUse' | translate }}</th>
+            <th z-table-head scope="col" class="vb-col-actions">
+              {{ 'visitors.badges.columns.actions' | translate }}
+            </th>
+          </tr>
+        </thead>
+        <tbody z-table-body>
+          @for (badge of badges; track badge.id) {
+            <tr z-table-row [attr.data-badge-id]="badge.id">
+              <td z-table-cell>
+                <input
+                  type="checkbox"
+                  class="vb-check"
+                  [checked]="isSelected(badge)"
+                  (change)="toggleSelected(badge)"
+                  [attr.aria-label]="'visitors.badges.select' | translate: { label: badge.label }"
+                />
+              </td>
+              <th z-table-cell scope="row" class="vb-number">{{ number(badge.id) }}</th>
+              <td z-table-cell class="vb-label">{{ badge.label }}</td>
+              <td z-table-cell>
+                <span class="vb-status" [class.vb-status--inactive]="!badge.isActive">{{
+                  (badge.isActive ? 'visitors.badges.active' : 'visitors.badges.inactive')
+                    | translate
+                }}</span>
+              </td>
+              <td z-table-cell class="vb-last-use">{{ lastUse(badge) }}</td>
+              <td z-table-cell>
+                <div class="vb-actions">
+                  <button
+                    z-button
+                    zType="outline"
+                    type="button"
+                    class="acm-btn acm-btn--outline vb-btn"
+                    (click)="openRename(badge)"
+                  >
+                    {{ 'visitors.badges.rename' | translate }}
+                  </button>
+                  <button
+                    z-button
+                    zType="outline"
+                    type="button"
+                    class="acm-btn acm-btn--outline vb-btn"
+                    [disabled]="togglingId !== null"
+                    [zDisabled]="togglingId !== null"
+                    (click)="toggleActive(badge)"
+                  >
+                    {{
+                      (badge.isActive ? 'visitors.badges.deactivate' : 'visitors.badges.reactivate')
+                        | translate
+                    }}
+                  </button>
+                  <button
+                    z-button
+                    zType="outline"
+                    type="button"
+                    class="acm-btn acm-btn--outline vb-btn"
+                    (click)="print(badge)"
+                  >
+                    {{ 'visitors.badges.print' | translate }}
+                  </button>
+                  <button
+                    z-button
+                    zType="outline"
+                    type="button"
+                    class="acm-btn acm-btn--outline vb-btn"
+                    [disabled]="hasCheckins(badge)"
+                    [zDisabled]="hasCheckins(badge)"
+                    [attr.title]="
+                      hasCheckins(badge) ? ('visitors.badges.deleteDisabled' | translate) : null
+                    "
+                    (click)="askDelete(badge)"
+                    data-testid="delete-badge"
+                  >
+                    {{ 'buttons.delete' | translate }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (labelForm) {
+  <div class="acm-entry-modal">
+    <form
+      class="acm-entry-modal__panel vb-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="visitor-badge-form-title"
+      novalidate
+      (ngSubmit)="saveLabel()"
+    >
+      <div class="vb-modal-head">
+        <h2 id="visitor-badge-form-title">
+          {{
+            (labelForm.badge ? 'visitors.badges.renameTitle' : 'visitors.badges.addTitle')
+              | translate
+          }}
+        </h2>
+        <button
+          type="button"
+          class="vb-close"
+          [attr.aria-label]="'buttons.close' | translate"
+          (click)="closeLabelForm()"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="vb-field">
+        <label for="visitor-badge-label"
+          >{{ 'visitors.badges.columns.label' | translate }}<span>*</span></label
+        >
+        <input
+          z-input
+          id="visitor-badge-label"
+          name="label"
+          type="text"
+          autocomplete="off"
+          [maxlength]="labelMax"
+          [(ngModel)]="labelForm.label"
+          [attr.aria-invalid]="labelSubmitted && labelInvalid"
+          aria-describedby="visitor-badge-label-hint"
+        />
+        <p id="visitor-badge-label-hint" class="vb-hint">
+          {{ 'visitors.badges.numberHint' | translate: { number: labelForm.number } }}
+        </p>
+        @if (labelSubmitted && labelInvalid) {
+          <p class="vb-field-error" role="alert">
+            {{ 'visitors.badges.errors.labelRequired' | translate: { max: labelMax } }}
+          </p>
+        }
+        @if (labelError) {
+          <p class="vb-field-error" role="alert">{{ labelError }}</p>
+        }
+      </div>
+      <div class="vb-modal-actions">
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="acm-btn acm-btn--outline vb-btn"
+          (click)="closeLabelForm()"
+        >
+          {{ 'buttons.cancel' | translate }}
+        </button>
+        <button
+          z-button
+          type="submit"
+          class="acm-btn acm-btn--primary vb-btn"
+          [disabled]="labelSaving"
+          [zDisabled]="labelSaving"
+          [zLoading]="labelSaving"
+        >
+          {{ 'visitors.badges.save' | translate }}
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (badgeToDelete) {
+  <div class="acm-entry-modal">
+    <div
+      class="acm-entry-modal__panel vb-modal"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="visitor-badge-delete-title"
+      aria-describedby="visitor-badge-delete-text"
+    >
+      <h2 id="visitor-badge-delete-title">
+        {{ 'visitors.badges.deleteTitle' | translate: { label: badgeToDelete.label } }}
+      </h2>
+      <p id="visitor-badge-delete-text" class="vb-delete-text">
+        {{ 'visitors.badges.deleteText' | translate }}
+      </p>
+      <div class="vb-modal-actions">
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="acm-btn acm-btn--outline vb-btn"
+          (click)="cancelDelete()"
+        >
+          {{ 'buttons.cancel' | translate }}
+        </button>
+        <button
+          z-button
+          zType="destructive"
+          type="button"
+          class="acm-btn acm-btn--danger vb-btn"
+          [disabled]="deleting"
+          [zDisabled]="deleting"
+          [zLoading]="deleting"
+          (click)="confirmDelete()"
+          data-testid="confirm-delete-badge"
+        >
+          {{ 'visitors.badges.deletePermanently' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (printBadges.length > 0) {
+  <app-visitor-badge-viewer [badges]="printBadges" (closed)="closePrint()" />
+}

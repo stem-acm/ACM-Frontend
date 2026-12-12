@@ -51,6 +51,7 @@ const TYPE_ENTITY: Record<string, AuditLogEntity> = {
   checkin_schedule: 'app_settings',
   timezone: 'app_settings',
   card_print: 'members',
+  visitor_badge: 'visitor_badges',
 };
 
 export function entityOfType(type: AuditLogType): AuditLogEntity {

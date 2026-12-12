@@ -49,6 +49,8 @@ export class AddActivityComponent implements OnChanges, OnInit {
     endDate: '',
     startTime: '',
     endTime: '',
+    isActive: true,
+    acceptsVisitors: false,
   };
 
   public showEmojiPicker = false;
@@ -288,6 +290,8 @@ export class AddActivityComponent implements OnChanges, OnInit {
       endDate: '',
       startTime: '',
       endTime: '',
+      isActive: true,
+      acceptsVisitors: false,
     };
     this.showEmojiPicker = false;
   }
@@ -299,7 +303,11 @@ export class AddActivityComponent implements OnChanges, OnInit {
 
   ngOnInit() {
     if (this.mode == 'update') {
-      this.activity = { ...this.activityToUpdate };
+      this.activity = {
+        ...this.activityToUpdate,
+        isActive: this.activityToUpdate.isActive !== false,
+        acceptsVisitors: this.activityToUpdate.acceptsVisitors === true,
+      };
     } else {
       // Explicitly reset the form when in insert mode
       this.activity = {
@@ -312,6 +320,8 @@ export class AddActivityComponent implements OnChanges, OnInit {
         endDate: '',
         startTime: '',
         endTime: '',
+        isActive: true,
+        acceptsVisitors: false,
       };
       this.showEmojiPicker = false;
     }
@@ -329,12 +339,18 @@ export class AddActivityComponent implements OnChanges, OnInit {
           endDate: '',
           startTime: '',
           endTime: '',
+          isActive: true,
+          acceptsVisitors: false,
         };
       }
     }
 
     if (changes['activityToUpdate'] && this.mode === 'update') {
-      this.activity = { ...this.activityToUpdate };
+      this.activity = {
+        ...this.activityToUpdate,
+        isActive: this.activityToUpdate.isActive !== false,
+        acceptsVisitors: this.activityToUpdate.acceptsVisitors === true,
+      };
     }
   }
 
@@ -448,6 +464,8 @@ export class AddActivityComponent implements OnChanges, OnInit {
             endDate: '',
             startTime: '',
             endTime: '',
+            isActive: true,
+            acceptsVisitors: false,
           };
           this.showEmojiPicker = false;
           this.success.emit(true);
@@ -522,6 +540,8 @@ export class AddActivityComponent implements OnChanges, OnInit {
             endDate: '',
             startTime: '',
             endTime: '',
+            isActive: true,
+            acceptsVisitors: false,
           };
           this.showEmojiPicker = false;
           this.success.emit(true);

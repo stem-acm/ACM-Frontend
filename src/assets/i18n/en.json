@@ -45,7 +45,7 @@
   },
   "access": {
     "title": "Settings",
-    "description": "Set check-in hours, the time zone, who can do what, and review every change.",
+    "description": "Application settings, access rights, visitor badges and audit logs.",
     "rolesTitle": "Role permissions",
     "rolesDescription": "Set access for every app feature.",
     "accountsTitle": "Accounts",
@@ -66,6 +66,19 @@
     "createError": "Could not create the account. Check the details and try again.",
     "addAccount": "Add account",
     "createAccount": "Create account",
+    "memberLink": {
+      "column": "Member",
+      "link": "Link a member",
+      "number": "Member #{{number}}",
+      "numberWas": "Member #{{number}} · was #{{previous}}",
+      "change": "Change member",
+      "remove": "Remove link",
+      "notSaved": "Not saved",
+      "removedNotSaved": "Link removed · not saved",
+      "undo": "Undo",
+      "pickerTitle": "Link a member to {{username}}",
+      "linkedTo": "Linked to {{username}}"
+    },
     "roles": {
       "admin": "Admin",
       "intern": "Intern",
@@ -80,6 +93,7 @@
       "books": "Books",
       "checkins": "Check-ins",
       "profile": "My profile",
+      "visitors": "Visitor badges",
       "settings": "Settings and accounts"
     },
     "actions": {
@@ -92,7 +106,8 @@
       "history": "History and live updates",
       "manage": "Manage access",
       "editOwnProfile": "Edit own profile",
-      "verify": "Badge check (mobile app)"
+      "verify": "Badge check (mobile app)",
+      "manageBadges": "Manage and print"
     }
   },
   "auditLog": {
@@ -138,7 +153,8 @@
       "checkins": "Check-in",
       "volunteers": "Volunteer",
       "book_loans": "Book loan",
-      "app_settings": "Setting"
+      "app_settings": "Setting",
+      "visitor_badges": "Visitor badge"
     },
     "entityGroups": {
       "users": "Accounts",
@@ -148,7 +164,8 @@
       "checkins": "Check-ins",
       "volunteers": "Volunteers",
       "book_loans": "Book loans",
-      "app_settings": "Settings"
+      "app_settings": "Settings",
+      "visitor_badges": "Visitor badges"
     },
     "parentKinds": {
       "members": "member",
@@ -199,6 +216,12 @@
       },
       "timezone": {
         "updated": "Time zone changed"
+      },
+      "visitor_badge": {
+        "created": "Visitor badge created",
+        "updated": "Visitor badge updated",
+        "deleted": "Visitor badge deleted",
+        "verified": "Visitor badge checked"
       }
     },
     "sentences": {
@@ -270,6 +293,15 @@
       },
       "timezone": {
         "updated": "Time zone: {{before}} to {{after}}"
+      },
+      "visitor_badge": {
+        "created": "New visitor badge",
+        "updated": {
+          "one": "{{count}} field changed: {{fields}}",
+          "other": "{{count}} fields changed: {{fields}}"
+        },
+        "deleted": "Visitor badge removed",
+        "verified": "Visitor badge checked: {{status}}"
       }
     },
     "detail": {
@@ -635,6 +667,38 @@
     "hoursZone": "Time zone: {{timezone}}",
     "noOpening": "No opening is scheduled."
   },
+  "activityStatus": {
+    "column": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activated": "{{name}} is active again: it is back on the check-in page.",
+    "deactivated": "{{name}} is deactivated: it no longer appears on the check-in page. Its check-ins are kept.",
+    "toggleFailed": "The status of the activity could not be changed.",
+    "deleteHint": "Deleting the activity also deletes all of its check-ins. To keep its history, deactivate it instead: it will no longer appear on the check-in page.",
+    "deactivateInstead": "Deactivate instead",
+    "formActive": "Active",
+    "formActiveHint": "An inactive activity does not appear on the check-in page.",
+    "inactiveCheckinTitle": "Activity unavailable",
+    "inactiveCheckinMessage": "This activity is no longer available. Please choose another one."
+  },
+  "activityFilters": {
+    "search": "Search",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "type": "Type",
+    "allTypes": "All types",
+    "periodic": "Periodic",
+    "oneOff": "One-off",
+    "day": "Day",
+    "allDays": "Any day",
+    "period": "Period",
+    "allPeriods": "All periods",
+    "current": "Ongoing",
+    "upcoming": "Upcoming",
+    "ended": "Ended"
+  },
   "christmas": {
     "merry": "Merry Christmas / Tratry ny Noely",
     "greeting": "Merry Christmas from the ACM team / Tratry ny Noely avy amin'ny ekipan'ny ACM",
@@ -853,6 +917,84 @@
     "room": {
       "title": "Members in the room ({{count}})",
       "allCheckins": "All of today's check-ins"
+    }
+  },
+  "visitors": {
+    "formAccepts": "Accepts visitors",
+    "formAcceptsHint": "A visitor badge can check in on this activity. Without it, only member badges are accepted.",
+    "mark": "Visitors",
+    "welcome": "Visitors welcome",
+    "pill": "Visitor",
+    "kiosk": {
+      "refusedTitle": "This activity does not accept visitors",
+      "refusedMessage": "Choose an activity marked \"Visitors welcome\".",
+      "backToActivities": "Back to the activities",
+      "inactiveTitle": "Visitor badge inactive",
+      "inactiveMessage": "This visitor badge is inactive. Please ask at the desk.",
+      "welcome": "Welcome, visitor!",
+      "badge": "Badge: {{label}}",
+      "activityLeaving": "{{activity}} · leaving at {{time}}"
+    },
+    "history": {
+      "groupLabel": "Kind of check-in",
+      "all": "All",
+      "members": "Members",
+      "visitors": "Visitors"
+    },
+    "badges": {
+      "tab": "Visitor badges",
+      "title": "Visitor badges",
+      "description": "A visitor badge names no person. It can be used several times, on the activities that accept visitors.",
+      "printSelection": "Print selection ({{count}})",
+      "add": "+ Add a badge",
+      "empty": "No visitor badge yet.",
+      "selectAll": "Select all badges",
+      "select": "Select {{label}}",
+      "columns": {
+        "number": "Number",
+        "label": "Label",
+        "status": "Status",
+        "lastUse": "Last use",
+        "actions": "Actions"
+      },
+      "active": "Active",
+      "inactive": "Inactive",
+      "today": "Today, {{time}}",
+      "neverUsed": "Never used",
+      "rename": "Rename",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "print": "Print",
+      "deleteDisabled": "This badge has check-ins: it cannot be deleted",
+      "addTitle": "Add a visitor badge",
+      "renameTitle": "Rename the visitor badge",
+      "defaultLabel": "Visitor {{number}}",
+      "numberHint": "Number {{number}} is given by the application.",
+      "save": "Save",
+      "deleteTitle": "Delete the badge \"{{label}}\"?",
+      "deleteText": "This badge has no check-in. It is deleted permanently and the printed badge stops working.",
+      "deletePermanently": "Delete permanently",
+      "created": "{{label}} is created.",
+      "renamed": "The badge is renamed {{label}}.",
+      "deactivated": "{{label}} is deactivated: it can no longer check in.",
+      "reactivated": "{{label}} is active again.",
+      "deleted": "{{label}} is deleted.",
+      "errors": {
+        "labelRequired": "Enter a label of 1 to {{max}} characters.",
+        "labelTaken": "A visitor badge already has this label.",
+        "hasCheckins": "This badge has check-ins: it cannot be deleted. Deactivate it to stop its use.",
+        "notFound": "This visitor badge no longer exists.",
+        "generic": "The change could not be saved. Try again."
+      }
+    },
+    "card": {
+      "word": "VISITOR",
+      "giveBack": "Please give this badge back at the desk when you leave.",
+      "kind": "VISITOR BADGE",
+      "scan": "Scan this code at the check-in screen."
+    },
+    "viewer": {
+      "title": "Visitor badges"
     }
   }
 }

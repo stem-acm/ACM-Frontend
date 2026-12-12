@@ -44,6 +44,15 @@ export class CheckinComponent implements OnInit, OnDestroy {
   hours: HoursGroup[] = [];
   /** True from 1 December to 6 January: the page shows its Christmas easter eggs (#201). */
   christmas = false;
+  protected readonly garlandEdges = ['top', 'right', 'bottom', 'left'];
+  protected readonly bulbs = Array.from({ length: 32 }, (_, index) => index);
+  protected readonly snowflakes = Array.from({ length: 40 }, (_, index) => ({
+    left: ((index * 37 + 11) % 100) + '%',
+    size: 3 + (index % 5),
+    duration: 9 + ((index * 7) % 11),
+    delay: -((index * 29) % 190) / 10,
+    drift: ((index * 31) % 90) - 45,
+  }));
   /** True on 24 and 25 December: the closed screen shows a Christmas verse. */
   christmasDay = false;
   private timer?: ReturnType<typeof setInterval>;

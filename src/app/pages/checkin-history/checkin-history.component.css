@@ -1,0 +1,25 @@
+/* The filter by kind of check-in (#138). */
+.acm-kind-pill {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #dce3ef;
+  border-radius: 999px;
+  background: #fff;
+  color: #173f87;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.acm-kind-pill:hover {
+  background: #eaf0fa;
+}
+.acm-kind-pill--active,
+.acm-kind-pill--active:hover {
+  border-color: #173f87;
+  background: #173f87;
+  color: #fff;
+}
+.acm-kind-pill:focus-visible {
+  outline: 2px solid #173f87;
+  outline-offset: 2px;
+}

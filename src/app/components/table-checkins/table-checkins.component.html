@@ -10,15 +10,26 @@
   </div>
   <div class="acm-mobile-records md:hidden">
     @for (item of checkins; track item) {
-      <article class="acm-mobile-record">
+      <article
+        class="acm-mobile-record"
+        [class.acm-visitor-record]="isVisitor(item)"
+        [attr.data-kind]="isVisitor(item) ? 'visitor' : 'member'"
+      >
         <div class="acm-mobile-record-head">
-          <img
-            [src]="getfileUrl(item.Member?.profileImage) | memberPhoto | async"
-            (error)="onImageError($event)"
-            [alt]="item.Member?.firstName"
-          />
+          @if (isVisitor(item)) {
+            <span class="acm-visitor-avatar"><app-visitor-icon [size]="20" /></span>
+          } @else {
+            <img
+              [src]="getfileUrl(item.Member?.profileImage) | memberPhoto | async"
+              (error)="onImageError($event)"
+              [alt]="item.Member?.firstName"
+            />
+          }
           <div>
-            @if (memberLinks && item.Member?.registrationNumber) {
+            @if (isVisitor(item)) {
+              <strong>{{ item.VisitorBadge?.label }}</strong>
+              <span class="acm-visitor-pill">{{ 'visitors.pill' | translate }}</span>
+            } @else if (memberLinks && item.Member?.registrationNumber) {
               <strong
                 ><a
                   class="acm-member-link"
@@ -31,7 +42,9 @@
             } @else {
               <strong>{{ item.Member | memberName: 'list' }}</strong>
             }
-            <span>{{ item.Member?.registrationNumber }}</span>
+            @if (!isVisitor(item)) {
+              <span>{{ item.Member?.registrationNumber }}</span>
+            }
           </div>
           @if (isInRoom(item)) {
             <span class="acm-mobile-in-room">{{ 'ux.inRoom' | translate }}</span>
@@ -57,11 +70,13 @@
             <dd>{{ formatTime(item.checkOutTime) }}</dd>
           </div>
         </dl>
-        <div class="acm-mobile-record-actions">
-          <a [routerLink]="['/profil', item.Member?.registrationNumber]">{{
-            'table.viewProfil' | translate
-          }}</a>
-        </div>
+        @if (!isVisitor(item)) {
+          <div class="acm-mobile-record-actions">
+            <a [routerLink]="['/profil', item.Member?.registrationNumber]">{{
+              'table.viewProfil' | translate
+            }}</a>
+          </div>
+        }
       </article>
     }
   </div>
@@ -86,15 +101,23 @@
     </thead>
     <tbody z-table-body>
       @for (item of checkins; track item) {
-        <tr z-table-row>
+        <tr
+          z-table-row
+          [class.acm-visitor-row]="isVisitor(item)"
+          [attr.data-kind]="isVisitor(item) ? 'visitor' : 'member'"
+        >
           <th z-table-cell scope="row" class="acm-person-cell">
             <div class="relative">
-              <img
-                class="w-10 h-10 rounded-full"
-                [src]="getfileUrl(item?.Member?.profileImage) | memberPhoto | async"
-                (error)="onImageError($event)"
-                [alt]="item.Member?.firstName"
-              />
+              @if (isVisitor(item)) {
+                <span class="acm-visitor-avatar w-10 h-10"><app-visitor-icon [size]="20" /></span>
+              } @else {
+                <img
+                  class="w-10 h-10 rounded-full"
+                  [src]="getfileUrl(item?.Member?.profileImage) | memberPhoto | async"
+                  (error)="onImageError($event)"
+                  [alt]="item.Member?.firstName"
+                />
+              }
               @if (isInRoom(item)) {
                 <span
                   class="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-white rounded-full"
@@ -103,7 +126,9 @@
             </div>
             <div class="ps-3">
               <div class="text-base font-semibold flex items-center gap-2">
-                @if (memberLinks && item.Member?.registrationNumber) {
+                @if (isVisitor(item)) {
+                  {{ item.VisitorBadge?.label }}
+                } @else if (memberLinks && item.Member?.registrationNumber) {
                   <a
                     class="acm-member-link"
                     [routerLink]="['/profil', item.Member?.registrationNumber]"
@@ -118,7 +143,11 @@
                 <span class="w-2 h-2 bg-green-500 rounded-full"></span>
               } -->
               </div>
-              <div class="font-normal text-gray-500">{{ item?.Member?.registrationNumber }}</div>
+              @if (isVisitor(item)) {
+                <span class="acm-visitor-pill">{{ 'visitors.pill' | translate }}</span>
+              } @else {
+                <div class="font-normal text-gray-500">{{ item?.Member?.registrationNumber }}</div>
+              }
             </div>
           </th>
 
@@ -137,11 +166,13 @@
             {{ formatTime(item.checkOutTime) }}
           </td>
           <td z-table-cell>
-            <a
-              [routerLink]="['/profil', item?.Member?.registrationNumber]"
-              class="font-medium text-primary dark:text-primary hover:underline"
-              >{{ 'table.viewProfil' | translate }}</a
-            >
+            @if (!isVisitor(item)) {
+              <a
+                [routerLink]="['/profil', item?.Member?.registrationNumber]"
+                class="font-medium text-primary dark:text-primary hover:underline"
+                >{{ 'table.viewProfil' | translate }}</a
+              >
+            }
           </td>
         </tr>
       }

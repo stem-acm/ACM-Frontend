@@ -45,7 +45,7 @@
   },
   "access": {
     "title": "Paramètres",
-    "description": "Définissez les heures d'enregistrement, le fuseau horaire, les droits de chaque rôle, et consultez chaque modification.",
+    "description": "Paramètres de l'application, droits d'accès, badges visiteurs et journal d'audit.",
     "rolesTitle": "Autorisations par rôle",
     "rolesDescription": "Définissez l'accès à chaque fonction.",
     "accountsTitle": "Comptes",
@@ -66,6 +66,19 @@
     "createError": "Impossible de créer le compte. Vérifiez les informations et réessayez.",
     "addAccount": "Ajouter un compte",
     "createAccount": "Créer le compte",
+    "memberLink": {
+      "column": "Membre",
+      "link": "Lier un membre",
+      "number": "Membre n° {{number}}",
+      "numberWas": "Membre n° {{number}} · avant : n° {{previous}}",
+      "change": "Changer de membre",
+      "remove": "Retirer le lien",
+      "notSaved": "Non enregistré",
+      "removedNotSaved": "Lien retiré · non enregistré",
+      "undo": "Annuler",
+      "pickerTitle": "Lier un membre à {{username}}",
+      "linkedTo": "Lié à {{username}}"
+    },
     "roles": {
       "admin": "Admin",
       "intern": "Stagiaire",
@@ -80,6 +93,7 @@
       "books": "Livres",
       "checkins": "Présences",
       "profile": "Mon profil",
+      "visitors": "Badges visiteurs",
       "settings": "Paramètres et comptes"
     },
     "actions": {
@@ -92,7 +106,8 @@
       "history": "Historique et mises à jour",
       "manage": "Gérer les accès",
       "editOwnProfile": "Modifier son profil",
-      "verify": "Contrôle du badge (application mobile)"
+      "verify": "Contrôle du badge (application mobile)",
+      "manageBadges": "Gérer et imprimer"
     }
   },
   "auditLog": {
@@ -138,7 +153,8 @@
       "checkins": "Présence",
       "volunteers": "Bénévole",
       "book_loans": "Emprunt",
-      "app_settings": "Paramètre"
+      "app_settings": "Paramètre",
+      "visitor_badges": "Badge visiteur"
     },
     "entityGroups": {
       "users": "Comptes",
@@ -148,7 +164,8 @@
       "checkins": "Présences",
       "volunteers": "Bénévoles",
       "book_loans": "Emprunts",
-      "app_settings": "Paramètres"
+      "app_settings": "Paramètres",
+      "visitor_badges": "Badges visiteurs"
     },
     "parentKinds": {
       "members": "le membre",
@@ -199,6 +216,12 @@
       },
       "timezone": {
         "updated": "Fuseau horaire modifié"
+      },
+      "visitor_badge": {
+        "created": "Badge visiteur créé",
+        "updated": "Badge visiteur modifié",
+        "deleted": "Badge visiteur supprimé",
+        "verified": "Badge visiteur contrôlé"
       }
     },
     "sentences": {
@@ -270,6 +293,15 @@
       },
       "timezone": {
         "updated": "Fuseau horaire : {{before}} vers {{after}}"
+      },
+      "visitor_badge": {
+        "created": "Nouveau badge visiteur",
+        "updated": {
+          "one": "{{count}} champ modifié : {{fields}}",
+          "other": "{{count}} champs modifiés : {{fields}}"
+        },
+        "deleted": "Badge visiteur supprimé",
+        "verified": "Badge visiteur contrôlé : {{status}}"
       }
     },
     "detail": {
@@ -635,6 +667,38 @@
     "hoursZone": "Fuseau horaire : {{timezone}}",
     "noOpening": "Aucune ouverture n'est prévue."
   },
+  "activityStatus": {
+    "column": "Statut",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "activated": "{{name}} est de nouveau active : elle revient sur la page de pointage.",
+    "deactivated": "{{name}} est désactivée : elle n'apparaît plus sur la page de pointage. Ses pointages sont conservés.",
+    "toggleFailed": "Le statut de l'activité n'a pas pu être modifié.",
+    "deleteHint": "Supprimer l'activité supprime aussi tous ses pointages. Pour garder son historique, désactivez-la plutôt : elle n'apparaîtra plus sur la page de pointage.",
+    "deactivateInstead": "Désactiver plutôt",
+    "formActive": "Active",
+    "formActiveHint": "Une activité inactive n'apparaît pas sur la page de pointage.",
+    "inactiveCheckinTitle": "Activité indisponible",
+    "inactiveCheckinMessage": "Cette activité n'est plus disponible. Veuillez en choisir une autre."
+  },
+  "activityFilters": {
+    "search": "Rechercher",
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "type": "Type",
+    "allTypes": "Tous les types",
+    "periodic": "Périodique",
+    "oneOff": "Ponctuelle",
+    "day": "Jour",
+    "allDays": "N'importe quel jour",
+    "period": "Période",
+    "allPeriods": "Toutes les périodes",
+    "current": "En cours",
+    "upcoming": "À venir",
+    "ended": "Terminée"
+  },
   "christmas": {
     "merry": "Joyeux Noël",
     "greeting": "Joyeux Noël de la part de l'équipe ACM",
@@ -853,6 +917,84 @@
     "room": {
       "title": "Membres dans la salle ({{count}})",
       "allCheckins": "Toutes les entrées du jour"
+    }
+  },
+  "visitors": {
+    "formAccepts": "Accepte les visiteurs",
+    "formAcceptsHint": "Un badge visiteur peut pointer sur cette activité. Sinon, seuls les badges de membre sont acceptés.",
+    "mark": "Visiteurs",
+    "welcome": "Visiteurs bienvenus",
+    "pill": "Visiteur",
+    "kiosk": {
+      "refusedTitle": "Cette activité n'accepte pas les visiteurs",
+      "refusedMessage": "Choisissez une activité marquée « Visiteurs bienvenus ».",
+      "backToActivities": "Retour aux activités",
+      "inactiveTitle": "Badge visiteur inactif",
+      "inactiveMessage": "Ce badge visiteur est inactif. Veuillez vous adresser à l'accueil.",
+      "welcome": "Bienvenue, visiteur !",
+      "badge": "Badge : {{label}}",
+      "activityLeaving": "{{activity}} · départ à {{time}}"
+    },
+    "history": {
+      "groupLabel": "Type de pointage",
+      "all": "Tous",
+      "members": "Membres",
+      "visitors": "Visiteurs"
+    },
+    "badges": {
+      "tab": "Badges visiteurs",
+      "title": "Badges visiteurs",
+      "description": "Un badge visiteur ne nomme personne. Il peut servir plusieurs fois, sur les activités qui acceptent les visiteurs.",
+      "printSelection": "Imprimer la sélection ({{count}})",
+      "add": "+ Ajouter un badge",
+      "empty": "Aucun badge visiteur pour l'instant.",
+      "selectAll": "Sélectionner tous les badges",
+      "select": "Sélectionner {{label}}",
+      "columns": {
+        "number": "Numéro",
+        "label": "Libellé",
+        "status": "Statut",
+        "lastUse": "Dernière utilisation",
+        "actions": "Actions"
+      },
+      "active": "Actif",
+      "inactive": "Inactif",
+      "today": "Aujourd'hui, {{time}}",
+      "neverUsed": "Jamais utilisé",
+      "rename": "Renommer",
+      "deactivate": "Désactiver",
+      "reactivate": "Réactiver",
+      "print": "Imprimer",
+      "deleteDisabled": "Ce badge a des pointages : il ne peut pas être supprimé",
+      "addTitle": "Ajouter un badge visiteur",
+      "renameTitle": "Renommer le badge visiteur",
+      "defaultLabel": "Visiteur {{number}}",
+      "numberHint": "Le numéro {{number}} est donné par l'application.",
+      "save": "Enregistrer",
+      "deleteTitle": "Supprimer le badge « {{label}} » ?",
+      "deleteText": "Ce badge n'a aucun pointage. Il est supprimé définitivement et le badge imprimé ne fonctionne plus.",
+      "deletePermanently": "Supprimer définitivement",
+      "created": "{{label}} est créé.",
+      "renamed": "Le badge est renommé {{label}}.",
+      "deactivated": "{{label}} est désactivé : il ne peut plus pointer.",
+      "reactivated": "{{label}} est de nouveau actif.",
+      "deleted": "{{label}} est supprimé.",
+      "errors": {
+        "labelRequired": "Saisissez un libellé de 1 à {{max}} caractères.",
+        "labelTaken": "Un badge visiteur a déjà ce libellé.",
+        "hasCheckins": "Ce badge a des pointages : il ne peut pas être supprimé. Désactivez-le pour arrêter son utilisation.",
+        "notFound": "Ce badge visiteur n'existe plus.",
+        "generic": "La modification n'a pas pu être enregistrée. Réessayez."
+      }
+    },
+    "card": {
+      "word": "VISITEUR",
+      "giveBack": "Merci de rendre ce badge à l'accueil en partant.",
+      "kind": "BADGE VISITEUR",
+      "scan": "Scannez ce code sur l'écran de pointage."
+    },
+    "viewer": {
+      "title": "Badges visiteurs"
     }
   }
 }

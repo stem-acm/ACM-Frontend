@@ -1,5 +1,12 @@
 import { Page } from '@playwright/test';
-import { Activity, ApiHelper, Checkin, CheckinSchedule, Member } from './fixtures/api';
+import {
+  Activity,
+  ApiHelper,
+  Checkin,
+  CheckinSchedule,
+  Member,
+  VisitorBadge,
+} from './fixtures/api';
 import { installFakeCamera } from './fixtures/fake-camera';
 import { atLocalHour, localClock, pad } from './fixtures/clock';
 import { fetchQrPayload, QrPayload, qrImageDataUrl } from './fixtures/qr';
@@ -627,6 +634,83 @@ test.describe('F7 Check-in', () => {
     }
   });
 
+  test('F7.19 the kiosk lists only active activities, and follows a deactivation or an activation without reload (#204)', async ({
+    page,
+    api,
+  }) => {
+    const scene = await createScene(api, 'Deactivated');
+    const inactive = await api.createActivity({ emoji: '💤', isActive: false });
+    try {
+      const sseOpened = page.waitForResponse(
+        response => response.url().includes('/sse/activities') && response.ok(),
+      );
+      await openCheckin(
+        page,
+        eat('2026-10-27', '09:00'), // Tuesday
+        await fetchQrPayload(api, scene.member.registrationNumber),
+      );
+      await sseOpened;
+      await expect(activityTile(page, scene.activity)).toBeVisible();
+      await expect(activityTile(page, inactive)).toHaveCount(0);
+      // A marker that a reload would erase.
+      await page.evaluate(
+        () => ((window as unknown as { e2eNoReload: boolean }).e2eNoReload = true),
+      );
+
+      await api.setActivityActive(scene.activity.id, false);
+      await expect(activityTile(page, scene.activity)).toHaveCount(0);
+
+      await api.setActivityActive(inactive.id, true);
+      await expect(activityTile(page, inactive)).toBeVisible();
+
+      await api.setActivityActive(scene.activity.id, true);
+      await expect(activityTile(page, scene.activity)).toBeVisible();
+      await expect(stepHeading(page, CHOOSE_ACTIVITY)).toBeVisible();
+      expect(
+        await page.evaluate(() => (window as unknown as { e2eNoReload?: boolean }).e2eNoReload),
+        'the page was not reloaded',
+      ).toBe(true);
+    } finally {
+      await api.deleteActivityIfExists(inactive.id);
+      await cleanup(api, scene);
+    }
+  });
+
+  test('F7.20 a scan for an activity deactivated after the list was loaded says it is unavailable and creates nothing (#204)', async ({
+    page,
+    api,
+  }) => {
+    const scene = await createScene(api, 'Lateinactive');
+    try {
+      await atLocalHour(api, 9, async clock => {
+        // Without the live stream the kiosk keeps the activity on the screen, and the API
+        // refuses the scan with 409.
+        await page.route('**/sse/activities**', route => route.abort());
+        await openCheckin(
+          page,
+          clock.now,
+          await fetchQrPayload(api, scene.member.registrationNumber),
+        );
+        await expect(activityTile(page, scene.activity)).toBeVisible();
+        await api.setActivityActive(scene.activity.id, false);
+
+        const post = checkinPost(page);
+        await chooseActivityAndScan(page, scene.activity);
+
+        expect((await post).status(), 'the API refuses an inactive activity').toBe(409);
+        await expect(errorModalTitle(page, /^Activity unavailable$/)).toBeVisible();
+        await expect(
+          page.getByText('This activity is no longer available. Please choose another one.'),
+        ).toBeVisible();
+        await expect(stepHeading(page, WELCOME)).toHaveCount(0);
+        await expect(activityTile(page, scene.activity)).toHaveCount(0);
+        expect(await memberCheckins(api, scene.member)).toHaveLength(0);
+      });
+    } finally {
+      await cleanup(api, scene);
+    }
+  });
+
   test('F7.17 every activity tile has the same width on iPads in portrait: 3 per row, 4 on the iPad Pro 12.9"', async ({
     page,
     api,
@@ -867,6 +951,112 @@ test.describe('F7 Check-in', () => {
       expect(await api.getTimezone()).toBe('Indian/Antananarivo');
     } finally {
       await cleanup(api, scene);
+    }
+  });
+});
+
+/*
+ * Visitor badges (stem-acm/ACM-Frontend#138): a badge that names no person checks in only
+ * on an activity that accepts visitors. Each test makes its own badge and activities, and
+ * removes them at the end: the activity first (its check-ins go with it), then the badge,
+ * which then has no check-in left.
+ */
+test.describe('F7 Check-in of a visitor badge (#138)', () => {
+  const VISITOR_WELCOME = /^Welcome, visitor!$/;
+
+  interface VisitorScene {
+    badge: VisitorBadge;
+    open: Activity;
+    closed: Activity;
+  }
+
+  async function createVisitorScene(api: ApiHelper): Promise<VisitorScene> {
+    const badge = await api.createVisitorBadge();
+    const open = await api.createActivity({ emoji: '🤖', acceptsVisitors: true });
+    const closed = await api.createActivity({ emoji: '♟️', acceptsVisitors: false });
+    return { badge, open, closed };
+  }
+
+  async function cleanupVisitorScene(api: ApiHelper, scene: VisitorScene): Promise<void> {
+    await api.deleteActivityIfExists(scene.open.id);
+    await api.deleteActivityIfExists(scene.closed.id);
+    await api.deleteVisitorBadgeIfExists(scene.badge.id);
+  }
+
+  test.beforeEach(async ({ api }) => {
+    if ((await api.getTimezone()) !== 'Indian/Antananarivo') {
+      await api.saveTimezone('Indian/Antananarivo');
+    }
+  });
+
+  test('F7.21 a visitor badge checks in on an activity marked "Visitors welcome"', async ({
+    page,
+    api,
+  }) => {
+    const scene = await createVisitorScene(api);
+    try {
+      await atLocalHour(api, 9, async clock => {
+        const payload = await api.fetchVisitorQrPayload(scene.badge.id);
+        await openCheckin(page, clock.now, JSON.stringify(payload));
+
+        // The mark is on the activity that accepts visitors only.
+        await expect(activityTile(page, scene.open).getByLabel('Visitors welcome')).toBeVisible();
+        await expect(activityTile(page, scene.closed).getByLabel('Visitors welcome')).toHaveCount(
+          0,
+        );
+
+        const post = checkinPost(page);
+        await chooseActivityAndScan(page, scene.open);
+        const response = await post;
+        expect(response.ok(), 'the API accepts the visitor check-in').toBe(true);
+        const body = response.request().postDataJSON() as Record<string, unknown>;
+        expect(body['visitorBadgeId']).toBe(scene.badge.id);
+        expect(body['registrationNumber']).toBeUndefined();
+
+        await expect(stepHeading(page, VISITOR_WELCOME)).toBeVisible();
+        await expect(page.getByText(`Badge: ${scene.badge.label}`)).toBeVisible();
+        await expect(
+          page.getByText(new RegExp(`${escapeRegExp(scene.open.name)} · leaving at`)),
+        ).toBeVisible();
+
+        const checkins = await api.getVisitorCheckins(scene.open.id);
+        expect(checkins).toHaveLength(1);
+        expect(checkins[0].visitorBadgeId).toBe(scene.badge.id);
+        expect(checkins[0].registrationNumber).toBeNull();
+        expect(checkins[0].VisitorBadge?.label).toBe(scene.badge.label);
+        expectScannedSince(checkins[0].checkInTime, clock.now);
+      });
+    } finally {
+      await cleanupVisitorScene(api, scene);
+    }
+  });
+
+  test('F7.22 a visitor badge on an activity without visitors is refused and goes back to the activities', async ({
+    page,
+    api,
+  }) => {
+    const scene = await createVisitorScene(api);
+    // The API refuses before any time check: a fixed date in the opening hours is enough.
+    const at = eat('2026-10-09', '09:00'); // Friday
+    try {
+      const payload = await api.fetchVisitorQrPayload(scene.badge.id);
+      await openCheckin(page, at, JSON.stringify(payload));
+
+      const post = checkinPost(page);
+      await chooseActivityAndScan(page, scene.closed);
+      expect((await post).status()).toBe(409);
+
+      await expect(errorModalTitle(page, /^This activity does not accept visitors$/)).toBeVisible();
+      await expect(page.getByText('Choose an activity marked "Visitors welcome".')).toBeVisible();
+      await expect(stepHeading(page, VISITOR_WELCOME)).toHaveCount(0);
+
+      await page.getByRole('button', { name: 'Back to the activities' }).click();
+      await expect(stepHeading(page, CHOOSE_ACTIVITY)).toBeVisible();
+      await expect(activityTile(page, scene.open).getByLabel('Visitors welcome')).toBeVisible();
+
+      expect(await api.getVisitorCheckins(scene.closed.id)).toHaveLength(0);
+    } finally {
+      await cleanupVisitorScene(api, scene);
     }
   });
 });

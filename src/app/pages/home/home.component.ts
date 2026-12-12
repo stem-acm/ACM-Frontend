@@ -1,4 +1,4 @@
-import { TableSort, sortTableRows, memberName } from '@/app/utils/table-sort';
+import { TableSort, sortTableRows, checkinPersonName } from '@/app/utils/table-sort';
 import { Component, DestroyRef, inject, OnInit, OnDestroy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -132,8 +132,10 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   private sortCheckins() {
     if (this.statistics) {
-      this.statistics.checkins = sortTableRows(this.statistics.checkins, this.tableSort, row =>
-        memberName(row.Member),
+      this.statistics.checkins = sortTableRows(
+        this.statistics.checkins,
+        this.tableSort,
+        checkinPersonName,
       );
     }
   }

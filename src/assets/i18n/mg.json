@@ -177,7 +177,8 @@
         "profile_updated": "Mombamomba novaina",
         "password_changed": "Tenimiafina novaina",
         "role_changed": "Andraikitra novaina",
-        "activation_changed": "Toetra novaina"
+        "activation_changed": "Toetra novaina",
+        "member_link_changed": "Mpikambana mifandray novaina"
       },
       "role_policy": {
         "created": "Fitehirizana voalohany ny andraikitra",
@@ -230,7 +231,8 @@
         "profile_updated": "Novaina: {{fields}}",
         "password_changed": "Novaina ny tenimiafina",
         "role_changed": "Andraikitra: {{before}} ho {{after}}",
-        "activation_changed": "Toetra: {{before}} ho {{after}}"
+        "activation_changed": "Toetra: {{before}} ho {{after}}",
+        "member_link_changed": "Mpikambana mifandray: {{before}} ho {{after}}"
       },
       "role_policy": {
         "created": {

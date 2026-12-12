@@ -37,7 +37,7 @@ function row(
 
 const change = (before: unknown, after: unknown) => ({ before, after });
 
-/** One log row for each of the 31 log types, with its expected English sentence. */
+/** One log row for each of the 32 log types, with its expected English sentence. */
 function cases(): [AuditLog, string][] {
   const checkIn = dayjs(CHECK_IN).format('DD / MM / YYYY, HH:mm');
   return [
@@ -57,6 +57,10 @@ function cases(): [AuditLog, string][] {
     [
       row('user.activation_changed', 'users', { active: change(true, false) }),
       'Status: Active to Inactive',
+    ],
+    [
+      row('user.member_link_changed', 'users', { memberId: change(null, 3948) }),
+      'Linked member: Empty to 3948',
     ],
     [
       row('role_policy.created', 'role_policies', { 'members.delete': change(false, true) }),
@@ -226,7 +230,7 @@ describe('AuditLogText', () => {
     text = TestBed.inject(AuditLogText);
   });
 
-  it('covers the 31 log types', () => {
+  it('covers the 32 log types', () => {
     expect(cases().map(([log]) => log.type)).toEqual([...AUDIT_LOG_TYPES]);
   });
 

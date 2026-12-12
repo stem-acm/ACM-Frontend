@@ -273,9 +273,7 @@ describe('AuditLogText', () => {
     expect(text.fieldLabel('role_policies', 'checkins.view')).toBe(
       'Check-ins - History and live updates',
     );
-    expect(text.fieldLabel('role_policies', 'checkins.verify')).toBe(
-      'Check-ins - Badge check (mobile app)',
-    );
+    expect(text.fieldLabel('role_policies', 'checkins.verify')).toBe('Check-ins - Mobile app');
     expect(text.formatValue('role_policies', 'members.delete', true)).toBe('Allowed');
     expect(text.formatValue('activities', 'dayOfWeek', 'wednesday')).toBe('Wednesday');
     expect(text.formatValue('members', 'joinDate', '2026-02-03')).toBe('03 / 02 / 2026');

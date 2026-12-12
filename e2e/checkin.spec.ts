@@ -268,29 +268,33 @@ test.describe('F7 Check-in', () => {
   }) => {
     const scene = await createScene(api, 'Leaving');
     try {
-      await atLocalHour(api, 9, async clock => {
-        await openCheckin(
-          page,
-          clock.now,
-          await fetchQrPayload(api, scene.member.registrationNumber),
-        );
-        // At 09:mm the picker shows the end of the morning slots, 12:00 (#192); the leaving
-        // time is set to 11:30.
-        await chooseActivityAndScan(page, scene.activity, {
-          shown: { hour: '12', minute: '00' },
-          hour: '11',
-          minute: '30',
-        });
+      // The weekday slots on every day: on a Saturday the default schedule has one slot,
+      // 09:00–16:00, and the picker would show 16:00.
+      await withSchedule(api, everyDay(WEEKDAY_SLOTS), () =>
+        atLocalHour(api, 9, async clock => {
+          await openCheckin(
+            page,
+            clock.now,
+            await fetchQrPayload(api, scene.member.registrationNumber),
+          );
+          // At 09:mm the picker shows the end of the morning slots, 12:00 (#192); the leaving
+          // time is set to 11:30.
+          await chooseActivityAndScan(page, scene.activity, {
+            shown: { hour: '12', minute: '00' },
+            hour: '11',
+            minute: '30',
+          });
 
-        await expect(stepHeading(page, WELCOME)).toBeVisible();
-        const checkins = await memberCheckins(api, scene.member);
-        expect(checkins).toHaveLength(1);
-        expectScannedSince(checkins[0].checkInTime, clock.now);
-        expect(checkins[0].checkOutTime, 'stored checkOutTime').not.toBeNull();
-        expect(new Date(checkins[0].checkOutTime as string).toISOString()).toBe(
-          clock.at(11, 30).toISOString(),
-        );
-      });
+          await expect(stepHeading(page, WELCOME)).toBeVisible();
+          const checkins = await memberCheckins(api, scene.member);
+          expect(checkins).toHaveLength(1);
+          expectScannedSince(checkins[0].checkInTime, clock.now);
+          expect(checkins[0].checkOutTime, 'stored checkOutTime').not.toBeNull();
+          expect(new Date(checkins[0].checkOutTime as string).toISOString()).toBe(
+            clock.at(11, 30).toISOString(),
+          );
+        }),
+      );
     } finally {
       await cleanup(api, scene);
     }

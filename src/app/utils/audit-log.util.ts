@@ -19,6 +19,7 @@ export const AUDIT_FIELD_KEYS: Record<AuditLogEntity, Record<string, string>> = 
     email: 'forms.email',
     role: 'forms.role',
     active: 'access.status',
+    memberId: 'access.memberLink.column',
     createdAt: 'forms.createdAt',
     updatedAt: 'forms.updatedAt',
   },
@@ -304,6 +305,8 @@ export class AuditLogText {
       case 'user.activation_changed':
       case 'role_policy.activation_changed':
         return this.t(key, transition('active'));
+      case 'user.member_link_changed':
+        return this.t(key, transition('memberId'));
       case 'role_policy.created':
         return this.plural(key, count);
       case 'role_policy.permissions_changed': {

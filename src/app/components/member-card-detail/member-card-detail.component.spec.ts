@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { AppComponent } from '@/app/app.component';
+import dayjs from 'dayjs';
 
 import { MemberCardDetailComponent } from './member-card-detail.component';
 
@@ -92,5 +93,35 @@ describe('MemberCardDetailComponent', () => {
     });
     fixture.detectChanges();
     expect(sign()).toBeNull();
+  });
+
+  it('shows the age below the name and leaves it out of the birth date', () => {
+    const birthDate = dayjs().subtract(11, 'year').subtract(1, 'day').format('YYYY-MM-DD');
+    fixture.componentRef.setInput('member', {
+      registrationNumber: 9,
+      firstName: 'Linah',
+      lastName: 'Fitahiana',
+      birthDate,
+      birthPlace: 'mahajanga',
+    });
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const age = element.querySelector('[data-testid="member-age"]');
+    expect(age?.textContent).toContain('common.age.other');
+    expect(element.querySelector('app-title')?.nextElementSibling).toBe(age);
+    expect(element.querySelector('dl')?.textContent).not.toContain('yrs');
+    expect(component.getAge(birthDate)).toBe(11);
+  });
+
+  it('shows no age when the birth date is missing', () => {
+    fixture.componentRef.setInput('member', {
+      registrationNumber: 10,
+      firstName: 'Nobirth',
+      birthDate: null,
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="member-age"]')).toBeNull();
   });
 });

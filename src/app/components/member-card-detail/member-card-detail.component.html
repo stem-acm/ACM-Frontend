@@ -1,6 +1,8 @@
 <div class="w-full max-w-4xl flex items-center justify-center h-auto flex-wrap mx-auto py-4">
-  <div class="rounded-xl border border-border shadow-xl bg-white dark:bg-gray-800 m-6">
-    <div *ngIf="member" class="p-12 text-center">
+  <div
+    class="rounded-xl border border-border shadow-xl bg-white dark:bg-gray-800 m-4 sm:m-6 min-w-0"
+  >
+    <div *ngIf="member" class="p-6 sm:p-12 text-center">
       <app-img-round
         [isVolunteer]="isVolunteer"
         [isLoadingBadge]="isLoadingVolunteers"
@@ -12,6 +14,12 @@
         [titleText]="((member.lastName | capitalize) + ' ' + member.firstName).trim()"
       />
       @if (!notFound) {
+        @let age = getAge(member.birthDate);
+        @if (age !== null) {
+          <p class="mt-1 text-lg text-muted-foreground" data-testid="member-age">
+            {{ (age === 1 ? 'common.age.one' : 'common.age.other') | translate: { count: age } }}
+          </p>
+        }
         <app-card-printed-sign [printedAt]="member.cardPrintedAt" />
       }
       <div class="mx-auto w-4/5 pt-3 border-b-2 border-destructive/60"></div>
@@ -26,7 +34,7 @@
             <app-list-value
               [label]="'forms.dateAndPlaceOfBirth' | translate"
               [value]="
-                formatDate(member.birthDate) +
+                formatBirthDate(member.birthDate) +
                 ', ' +
                 ('common.in' | translate) +
                 ' ' +
@@ -128,7 +136,7 @@
       </div>
     </div>
 
-    <div class="flex justify-end gap-2 p-4">
+    <div class="flex flex-wrap justify-center sm:justify-end gap-2 p-4">
       <button
         z-button
         zType="secondary"

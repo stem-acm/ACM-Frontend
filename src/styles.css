@@ -1301,6 +1301,21 @@ input[type='radio'] {
     break-before: page;
   }
 
+  #visitorBadgesToPrint,
+  #visitorBadgesToPrint * {
+    visibility: visible;
+  }
+
+  #visitorBadgesToPrint {
+    zoom: 0.87;
+    border: none !important;
+  }
+
+  #visitorBadgesToPrint > app-visitor-badge-card {
+    display: flow-root;
+    break-inside: avoid;
+  }
+
   #certificateSectionToPrint,
   #certificateSectionToPrint * {
     visibility: visible;

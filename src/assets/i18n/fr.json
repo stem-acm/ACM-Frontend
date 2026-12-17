@@ -624,7 +624,11 @@
     "passwordMustContainNumber": "Le mot de passe doit contenir au moins un chiffre."
   },
   "common": {
-    "in": "à"
+    "in": "à",
+    "age": {
+      "one": "{{count}} an",
+      "other": "{{count}} ans"
+    }
   },
   "language": {
     "english": "Anglais",

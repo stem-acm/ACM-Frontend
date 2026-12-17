@@ -624,7 +624,11 @@
     "passwordMustContainNumber": "Ny tenimiafina dia tsy maintsy misy isa iray farafahakeliny."
   },
   "common": {
-    "in": "ao"
+    "in": "ao",
+    "age": {
+      "one": "{{count}} taona",
+      "other": "{{count}} taona"
+    }
   },
   "language": {
     "english": "Anglisy",

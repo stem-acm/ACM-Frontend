@@ -77,6 +77,18 @@ export class MemberCardDetailComponent implements OnInit, OnChanges {
     return `${formatted} (${age} yrs)`;
   }
 
+  /** Birth date without the age, which is shown below the member's name. */
+  formatBirthDate(date?: Date | string) {
+    if (!date || !dayjs(date).isValid()) return 'no date';
+    return dayjs(date).format('dddd DD MMMM YYYY');
+  }
+
+  /** Age in full years, or null when the birth date is missing or invalid. */
+  getAge(date?: Date | string | null): number | null {
+    if (!date || !dayjs(date).isValid()) return null;
+    return dayjs().diff(dayjs(date), 'year');
+  }
+
   getfileUrl(fileName: string | undefined) {
     return `${this.URL}/${fileName && fileName != '' ? fileName : 'user.png'}`;
   }

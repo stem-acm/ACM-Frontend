@@ -624,7 +624,11 @@
     "passwordMustContainNumber": "Password must contain at least one number"
   },
   "common": {
-    "in": "in"
+    "in": "in",
+    "age": {
+      "one": "{{count}} year old",
+      "other": "{{count}} years old"
+    }
   },
   "language": {
     "english": "English",

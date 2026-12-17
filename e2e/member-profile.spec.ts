@@ -18,16 +18,23 @@ function capitalize(value: string | null): string {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : '';
 }
 
+/** Age in full years of someone born on a YYYY-MM-DD date. */
+function ageOn(iso: string): number {
+  const [year, month, day] = iso.split('-').map(Number);
+  const now = new Date();
+  let age = now.getFullYear() - year;
+  if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) age--;
+  return age;
+}
+
 /** A YYYY-MM-DD date as the profile writes it: "Saturday 03 February 2001 (25 yrs)". */
-function profileDate(iso: string): string {
+function profileDate(iso: string, withAge = true): string {
   const [year, month, day] = iso.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   const weekday = date.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
   const monthName = date.toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
-  const now = new Date();
-  let age = now.getFullYear() - year;
-  if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) age--;
-  return `${weekday} ${String(day).padStart(2, '0')} ${monthName} ${year} (${age} yrs)`;
+  const formatted = `${weekday} ${String(day).padStart(2, '0')} ${monthName} ${year}`;
+  return withAge ? `${formatted} (${ageOn(iso)} yrs)` : formatted;
 }
 
 /**
@@ -127,7 +134,11 @@ test.describe('F4 Member profile', () => {
         stored.studyOrWorkPlace ?? '',
       );
       await expect(profileField(page, 'Date and Place of birth')).toHaveText(
-        `${profileDate(stored.birthDate as string)}, in ${capitalize(stored.birthPlace)}`,
+        `${profileDate(stored.birthDate as string, false)}, in ${capitalize(stored.birthPlace)}`,
+      );
+      const age = ageOn(stored.birthDate as string);
+      await expect(page.getByTestId('member-age')).toHaveText(
+        `${age} ${age === 1 ? 'year' : 'years'} old`,
       );
       await expect(profileField(page, 'Membership date')).toHaveText(
         profileDate(stored.joinDate as string),
@@ -159,6 +170,7 @@ test.describe('F4 Member profile', () => {
       const text = await page.locator('body').innerText();
       expect(text).not.toContain('Invalid Date');
       expect(text).not.toMatch(/\bnull\b/);
+      await expect(page.getByTestId('member-age')).toHaveCount(0);
       expect(consoleErrors).toEqual([]);
     } finally {
       await api.deleteMember(member.registrationNumber);

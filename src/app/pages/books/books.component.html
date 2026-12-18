@@ -38,6 +38,30 @@
     </div>
   }
 
+  <div class="books-tabs" role="tablist" [attr.aria-label]="'books.statusFilter' | translate">
+    @for (status of statuses; track status; let index = $index) {
+      <button
+        type="button"
+        role="tab"
+        class="books-tab"
+        [attr.aria-selected]="selectedStatus === status"
+        [attr.tabindex]="selectedStatus === status ? 0 : -1"
+        [attr.data-status]="status"
+        (click)="changeStatus(status)"
+        (keydown)="onTabKeydown($event, index)"
+      >
+        {{ 'books.filters.' + status | translate }}
+        @if (counts) {
+          <span
+            class="books-tab-count"
+            [class.books-tab-count--alert]="status === 'overdue' && counts[status] > 0"
+            >{{ counts[status] }}</span
+          >
+        }
+      </button>
+    }
+  </div>
+
   <div
     class="books-search-bar flex items-center justify-between flex-column flex-wrap md:flex-row space-y-4 md:space-y-0 pb-4 bg-white dark:bg-gray-900"
   >
@@ -73,20 +97,6 @@
         class="block p-2 ps-10 h-11 text-sm text-gray-900 border border-gray-300 rounded-lg w-80 bg-gray-50 focus:ring-4 focus:outline-none focus:ring-primary/20 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white"
         [placeholder]="'placeholders.searchBookLoans' | translate"
       />
-    </div>
-    <div class="books-status-filter">
-      <label for="book-loan-status" class="sr-only">{{ 'books.statusFilter' | translate }}</label>
-      <select
-        id="book-loan-status"
-        [ngModel]="selectedStatus"
-        (ngModelChange)="changeStatus($event)"
-        class="h-11 px-4 text-sm font-bold text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-4 focus:outline-none focus:ring-primary/20 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-      >
-        <option value="all">{{ 'books.filters.all' | translate }}</option>
-        <option value="active">{{ 'books.filters.active' | translate }}</option>
-        <option value="overdue">{{ 'books.filters.overdue' | translate }}</option>
-        <option value="returned">{{ 'books.filters.returned' | translate }}</option>
-      </select>
     </div>
   </div>
 
@@ -150,8 +160,9 @@
       </app-table-empty>
     } @else {
       <app-table-book-loans
-        [sortDirection]="tableSort.directionFor()"
-        (sortChange)="sortByName()"
+        [sortBy]="sort.sortBy"
+        [sortOrder]="sort.order"
+        (sortChange)="toggleSort($event)"
         [data]="loans"
         [today]="today"
         [canUpdate]="auth.can('books.update')"

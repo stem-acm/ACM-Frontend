@@ -60,4 +60,29 @@ describe('TableBookLoansComponent', () => {
 
     expect(returned).toHaveBeenCalledWith(loan);
   });
+
+  it('sorts the title and both date columns, and shows the arrow of the current order', () => {
+    const sortChange = jasmine.createSpy('sortChange');
+    component.sortChange.subscribe(sortChange);
+    fixture.componentRef.setInput('sortBy', 'expectedReturnDate');
+    fixture.componentRef.setInput('sortOrder', 'asc');
+    fixture.detectChanges();
+
+    const headers = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('.books-table-wrap th[aria-sort]'),
+    );
+    expect(headers.map(header => header.getAttribute('aria-sort'))).toEqual([
+      'none',
+      'none',
+      'ascending',
+    ]);
+    headers[1].querySelector('button')?.click();
+    expect(sortChange).toHaveBeenCalledWith('borrowingDate');
+    expect(fixture.nativeElement.querySelectorAll('.books-mobile-sort button').length).toBe(3);
+  });
+
+  it('shows no arrow for the default order by creation date', () => {
+    expect(component.sortDirection('bookTitle')).toBe('none');
+    expect(component.sortDirection('borrowingDate')).toBe('none');
+  });
 });

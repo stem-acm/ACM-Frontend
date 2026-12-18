@@ -39,8 +39,56 @@
   background: transparent;
   border: 0;
 }
-.books-status-filter select {
-  min-width: 12rem;
+/* Status tabs with their counts (#248). */
+.books-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.books-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 0.75rem 0.7rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.books-tab:hover {
+  color: var(--foreground);
+}
+.books-tab[aria-selected='true'] {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 600;
+}
+.books-tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.books-tab-count {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.books-tab[aria-selected='true'] .books-tab-count {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+/* Overdue loans need action: their count is red when there are some. */
+.books-tab-count--alert,
+.books-tab[aria-selected='true'] .books-tab-count--alert {
+  background: color-mix(in srgb, var(--destructive) 14%, transparent);
+  color: var(--destructive);
 }
 .books-pagination,
 .books-pagination-controls {
@@ -62,10 +110,6 @@
   margin: 0;
 }
 @media (max-width: 767px) {
-  .books-status-filter,
-  .books-status-filter select {
-    width: 100%;
-  }
   .books-pagination {
     justify-content: center;
     padding: 1rem;

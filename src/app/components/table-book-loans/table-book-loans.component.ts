@@ -9,6 +9,8 @@ import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 
 type LoanStatus = 'returned' | 'overdue' | 'borrowed';
+/** The columns the list can be sorted by (#248). */
+export type BookLoanSortKey = 'bookTitle' | 'borrowingDate' | 'expectedReturnDate';
 
 @Component({
   selector: 'app-table-book-loans',
@@ -25,12 +27,20 @@ type LoanStatus = 'returned' | 'overdue' | 'borrowed';
   styleUrl: './table-book-loans.component.css',
 })
 export class TableBookLoansComponent {
-  @Input() sortDirection: SortDirection = 'none';
-  @Output() sortChange = new EventEmitter<void>();
+  readonly sortKeys: BookLoanSortKey[] = ['bookTitle', 'borrowingDate', 'expectedReturnDate'];
+  /** The order of the list; a column not listed in `sortKeys` (creation date) shows no arrow. */
+  @Input() sortBy = 'createdAt';
+  @Input() sortOrder: 'asc' | 'desc' = 'desc';
+  @Output() sortChange = new EventEmitter<BookLoanSortKey>();
   @Input({ required: true }) data: BookLoan[] = [];
   @Input({ required: true }) today = '';
   @Input() canUpdate = false;
   @Output() returned = new EventEmitter<BookLoan>();
+
+  sortDirection(key: BookLoanSortKey): SortDirection {
+    if (this.sortBy !== key) return 'none';
+    return this.sortOrder === 'asc' ? 'ascending' : 'descending';
+  }
 
   getStatus(loan: BookLoan): LoanStatus {
     if (loan.effectiveReturnDate) return 'returned';

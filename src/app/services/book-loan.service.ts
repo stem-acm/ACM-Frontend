@@ -5,6 +5,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 
 export type BookLoanStatusFilter = 'all' | 'active' | 'overdue' | 'returned';
+export type BookLoanSortBy = 'createdAt' | 'bookTitle' | 'borrowingDate' | 'expectedReturnDate';
+export type BookLoanCounts = Record<BookLoanStatusFilter, number>;
 
 @Injectable({ providedIn: 'root' })
 export class BookLoanService {
@@ -16,7 +18,7 @@ export class BookLoanService {
     limit = 100,
     search = '',
     status: BookLoanStatusFilter = 'all',
-    sortBy: 'createdAt' | 'bookTitle' = 'createdAt',
+    sortBy: BookLoanSortBy = 'createdAt',
     order: 'asc' | 'desc' = 'desc',
   ) {
     const params = new HttpParams()
@@ -27,6 +29,12 @@ export class BookLoanService {
       .set('sortBy', sortBy)
       .set('order', order);
     return this.http.get<HttpResult<BookLoan[]>>(this.url, { params });
+  }
+
+  /** Number of loans of each status among those matching the search. */
+  getCounts(search = '') {
+    const params = new HttpParams().set('search', search);
+    return this.http.get<HttpResult<BookLoanCounts>>(`${this.url}/counts`, { params });
   }
 
   getTitles(search: string) {

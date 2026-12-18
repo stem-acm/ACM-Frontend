@@ -1,12 +1,14 @@
 @if (data.length === 0) {
   <app-table-empty message="books.emptyTitle" />
 } @else {
-  <div class="md:hidden mb-2">
-    <app-table-sort
-      label="books.bookTitle"
-      [direction]="sortDirection"
-      (sortChange)="sortChange.emit()"
-    />
+  <div class="books-mobile-sort flex flex-wrap gap-x-4 gap-y-1 mb-2 md:hidden">
+    @for (key of sortKeys; track key) {
+      <app-table-sort
+        [label]="'books.' + key"
+        [direction]="sortDirection(key)"
+        (sortChange)="sortChange.emit(key)"
+      />
+    }
   </div>
   <div class="acm-mobile-records md:hidden">
     @for (loan of data; track loan.id) {
@@ -69,15 +71,15 @@
       <thead>
         <tr>
           <th>{{ 'books.registrationNumber' | translate }}</th>
-          <th [attr.aria-sort]="sortDirection">
-            <app-table-sort
-              label="books.bookTitle"
-              [direction]="sortDirection"
-              (sortChange)="sortChange.emit()"
-            />
-          </th>
-          <th>{{ 'books.borrowingDate' | translate }}</th>
-          <th>{{ 'books.expectedReturnDate' | translate }}</th>
+          @for (key of sortKeys; track key) {
+            <th [attr.aria-sort]="sortDirection(key)">
+              <app-table-sort
+                [label]="'books.' + key"
+                [direction]="sortDirection(key)"
+                (sortChange)="sortChange.emit(key)"
+              />
+            </th>
+          }
           <th>{{ 'books.effectiveReturnDate' | translate }}</th>
           <th>{{ 'books.status' | translate }}</th>
           <th>

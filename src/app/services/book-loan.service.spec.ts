@@ -38,4 +38,21 @@ describe('BookLoanService', () => {
     expect(request.request.params.get('status')).toBe('overdue');
     request.flush({ success: true, data: [] });
   });
+
+  it('sends the sort column and order', () => {
+    service.getAll(0, 25, '', 'overdue', 'expectedReturnDate', 'asc').subscribe();
+
+    const request = http.expectOne(req => req.url === `${environment.API_URL}/book-loans`);
+    expect(request.request.params.get('sortBy')).toBe('expectedReturnDate');
+    expect(request.request.params.get('order')).toBe('asc');
+    request.flush({ success: true, data: [] });
+  });
+
+  it('requests the counts of each status for a search', () => {
+    service.getCounts('Ada').subscribe(result => expect(result.data?.overdue).toBe(2));
+
+    const request = http.expectOne(req => req.url === `${environment.API_URL}/book-loans/counts`);
+    expect(request.request.params.get('search')).toBe('Ada');
+    request.flush({ success: true, data: { all: 5, active: 2, overdue: 2, returned: 1 } });
+  });
 });

@@ -55,8 +55,11 @@ function searchBox(page: Page) {
   return page.getByRole('searchbox', { name: 'Search book loans' });
 }
 
-function statusFilter(page: Page) {
-  return page.getByRole('combobox', { name: 'Filter loans by status' });
+/** A status tab; its name ends with the count of the status once the counts are loaded (#248). */
+function statusTab(page: Page, label: string) {
+  return page
+    .getByRole('tablist', { name: 'Filter loans by status' })
+    .getByRole('tab', { name: new RegExp(`^${label}( \\d+)?$`) });
 }
 
 function showing(page: Page, from: number, to: number, total: number) {
@@ -250,7 +253,7 @@ test.describe('F10 Book loans', () => {
     }
   });
 
-  test('F10.4 the status filter shows only returned, only active or only overdue loans, and "All statuses" shows the three', async ({
+  test('F10.4 the status tabs show only returned, only active or only overdue loans, keep the status in the URL, and "All statuses" shows the three', async ({
     page,
     api,
   }) => {
@@ -288,7 +291,9 @@ test.describe('F10 Book loans', () => {
         { label: 'Overdue', status: 'overdue' },
       ];
       for (const { label, status } of filters) {
-        await statusFilter(page).selectOption({ label });
+        await statusTab(page, label).click();
+        await expect(statusTab(page, label)).toHaveAttribute('aria-selected', 'true');
+        await expect(page).toHaveURL(new RegExp(`[?&]status=${status}\\b`));
         await expect(
           loanRow(page, titles[status]),
           `"${label}" lists the ${status} loan`,
@@ -303,7 +308,15 @@ test.describe('F10 Book loans', () => {
         await expect(bodyRows(page)).toHaveCount(1);
       }
 
-      await statusFilter(page).selectOption({ label: 'All statuses' });
+      // The status and the search are in the URL: a reload keeps them.
+      await page.reload();
+      await expect(statusTab(page, 'Overdue')).toHaveAttribute('aria-selected', 'true');
+      await expect(searchBox(page)).toHaveValue(token);
+      await expect(loanRow(page, titles.overdue)).toHaveCount(1);
+      await expect(bodyRows(page)).toHaveCount(1);
+
+      await statusTab(page, 'All statuses').click();
+      await expect(page).not.toHaveURL(/[?&]status=/);
       for (const title of Object.values(titles)) {
         await expect(loanRow(page, title), `"All statuses" lists ${title}`).toHaveCount(1);
       }
